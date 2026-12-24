@@ -1,0 +1,86 @@
+// Familiada: panel prowadzącego. Zasady jak w telewizji (pojedynek, 3 błędy, przejęcie, runda 4 ×2, od 5 ×3, finał 15 i 20 s, 200 pkt)
+const KEY='familiada-1';let S=null,cofka=[],last=0,wpis=['','','','',''],tikS=0;
+const zapisz=()=>zachowaj(KEY,S),krok=()=>{cofka.push(JSON.stringify(S));if(cofka.length>40)cofka.shift()};
+const Q=()=>FAMILIADA[S.q],inna=t=>1-t,mnoznik=r=>r<4?1:r===4?2:3;
+function losujPyt(){let l=FAMILIADA.map((q,i)=>i).filter(i=>FAMILIADA[i].p===S.poz&&!S.uzyte.includes(i));if(!l.length)l=FAMILIADA.map((q,i)=>i).filter(i=>!S.uzyte.includes(i));if(!l.length){S.uzyte=[];l=FAMILIADA.map((q,i)=>i)}const i=tas(l)[0];S.uzyte.push(i);return i}
+function czysta(){Object.assign(S,{f:'pojedynek',zgl:null,tura:null,poj:[null,null],proby:0,kto:null,odk:[],bl:0,duzy:false,suma:0,wyn:null,pokaz:false})}
+function nowa(n,cel,poz){S={n,cel,poz,pkt:[0,0],runda:1,uzyte:[],ekran:'tytul',fin:null};S.q=losujPyt();czysta();cofka=[];dzwiek('wejscie');zapisz();render()}
+function zrob(f){krok();f();zapisz();render()}
+function widok(){if(!S)return{ekran:'czekaj'};const v={ekran:S.ekran,n:S.n,pkt:S.pkt,runda:S.runda,mn:mnoznik(S.runda),cel:S.cel};
+ if(S.ekran==='gra'){const o=Q().o;Object.assign(v,{q:S.pokaz?Q().q:'',odp:o.map((x,i)=>S.odk.includes(i)?x:null),suma:S.suma,bl:S.bl,duzy:S.duzy,kto:S.kto,f:S.f,tura:S.tura,zgl:S.zgl,wyn:S.wyn,blysk:S.blysk})}
+ if(S.ekran==='kod'&&TEL.stan==='ok'){v.kod=TEL.kod;v.adres=adresTel().replace('https://','');v.qr=qrSvg()}
+ if(S.ekran==='final'){const F=S.fin;v.fin={kto:F.kto,gr:F.gr,ms:F.ms,run:F.run,w:[0,1].map(g=>g===0&&F.gr===1&&!F.po?[0,1,2,3,4].map(()=>({z:1})):[0,1,2,3,4].map(k=>{const x=F.w[g][k],s=F.ods[g];return s>k*2+1?{t:x?.t||'------',p:x?.p||0}:s>k*2?{t:x?.t||'------',p:null}:null})),suma:sumaF(),wyg:F.wyg}}
+ return v}
+const sumaF=()=>[0,1].reduce((a,g)=>a+S.fin.w[g].reduce((b,x,k)=>b+(S.fin.ods[g]>k*2+1?(x?.p||0):0),0),0);
+// ——— rundy ———
+function zglos(t){if(S.ekran!=='gra'||S.f!=='pojedynek'||S.zgl!==null)return;zrob(()=>{S.zgl=S.tura=t;S.pokaz=true;dzwiek('beczka')})}
+function wygrywa(t){S.wyn=t;S.pkt[t]+=S.suma;S.f='koniec';setTimeout(()=>dzwiek('runda'),650)}
+function poPojedynku(){const[a,b]=S.poj,t=S.tura,o=inna(t);
+ if(S.poj[t]===0||S.poj[o]!==null){if(a===99&&b===99){S.proby++;S.poj=[null,null];S.tura=S.zgl;if(S.proby>=2)S.f='zmiana';return}
+  S.kto=(a??99)<(b??99)?0:1;S.f=S.odk.length===Q().o.length?'gra':'decyzja'}else S.tura=o}
+function odkryj(i){if(S.ekran!=='gra'||S.odk.includes(i)||i>=Q().o.length||S.f==='zmiana'||S.f==='decyzja'||(S.f==='pojedynek'&&S.tura===null))return;
+ zrob(()=>{S.odk.push(i);S.blysk=null;dzwiek('dzynk');if(S.f==='koniec')return;S.suma+=Q().o[i].p*mnoznik(S.runda);
+ if(S.f==='pojedynek'){S.poj[S.tura]=i;poPojedynku()}else if(S.f==='przejecie')wygrywa(inna(S.kto));else if(S.odk.length===Q().o.length)wygrywa(S.kto)})}
+function blad(){if(S.ekran!=='gra'||!['pojedynek','gra','przejecie'].includes(S.f)||(S.f==='pojedynek'&&S.tura===null))return;
+ zrob(()=>{dzwiek('blad');if(S.f==='pojedynek'){S.blysk={t:S.tura,id:Math.random()};S.poj[S.tura]=99;poPojedynku()}else if(S.f==='gra'){S.bl++;if(S.bl>=3)S.f='przejecie'}else{S.duzy=true;wygrywa(S.kto)}})}
+const gramy=t=>zrob(()=>{S.kto=t;S.f='gra';dzwiek('punkty')});
+const zmienPyt=i=>zrob(()=>{S.q=i??losujPyt();if(!S.uzyte.includes(S.q))S.uzyte.push(S.q);czysta()});
+const dalej=()=>zrob(()=>{S.runda++;S.q=losujPyt();czysta();dzwiek('runda')});
+// ——— finał ———
+const doFinalu=t=>zrob(()=>{const q=[];for(let i=0;i<5;i++)q.push(losujPyt());wpis=['','','','',''];S.fin={kto:t,q,gr:0,ms:15000,run:false,w:[[],[]],ods:[0,0],po:false,koniec:false,wyg:false};S.ekran='final';dzwiek('wejscie')});
+function finStart(){const F=S.fin;if(F.run){F.run=false;dzwiek('stop')}else if(F.ms>0&&!F.ods[F.gr]){F.run=true;last=performance.now();dzwiek('start')}zapisz();render()}
+const powt=(k,t)=>S.fin.gr===1&&S.fin.w[0][k]?.p>0&&norm(S.fin.w[0][k].t)===norm(t);
+function finOdp(k,t,p){const F=S.fin;if(F.ods[F.gr])return;if(t&&powt(k,t)){dzwiek('powtorka');return}F.w[F.gr][k]=t?{t,p}:null;zapisz();render()}
+function odslon(){const F=S.fin;if(F.run)return;const s=F.ods[F.gr];if(s>=10)return;
+ zrob(()=>{const G=S.fin;G.ods[G.gr]++;if(G.gr===1)G.po=true;if(s%2===0)dzwiek('dzynk');else dzwiek(G.w[G.gr][(s-1)/2]?.p?'punkty':'blad');if(G.ods[G.gr]===10&&(G.gr===1||sumaF()>=200)){G.wyg=sumaF()>=200;G.koniec=true;setTimeout(()=>dzwiek(G.wyg?'wygrana':'runda'),700)}})}
+const drugi=()=>zrob(()=>{const F=S.fin;F.gr=1;F.ms=20000;F.run=false;wpis=['','','','','']});
+setInterval(()=>{const F=S?.fin;if(!F?.run||S.ekran!=='final')return;const n=performance.now();F.ms-=n-last;last=n;const s=Math.ceil(F.ms/1000);if(s!==tikS){tikS=s;if(s>0)dzwiek('tik')}if(F.ms<=0){F.ms=0;F.run=false;dzwiek('blad');zapisz();render()}else{const e=$('#finz');if(e)e.textContent=s}wyslij()},50);
+// ——— ekran prowadzącego ———
+function setup(){const z=wczytaj(KEY),u=wczytaj('fam-ust')||{n:['Czerwoni','Niebiescy'],cel:300,poz:1};const rys=()=>{app.innerHTML=pasek()+`<form class="setup"><h1>Familiada</h1><p>Dwie rodziny zgadują, co odpowiedziało najwięcej osób. Kto pierwszy zdobędzie komplet punktów, gra w finale.</p>
+ <div class="nazwy"><label class="k0">Drużyna czerwona<input id="n0" maxlength="14" value="${esc(u.n[0])}"></label><label class="k1">Drużyna niebieska<input id="n1" maxlength="14" value="${esc(u.n[1])}"></label></div>
+ <h3>Poziom pytań</h3>${zakladki('poz',[[1,'Łatwy'],[2,'Średni'],[3,'Trudny']],u.poz)}<h3>Ile punktów daje finał</h3>${zakladki('cel',[[100,'100, krótko'],[200,'200'],[300,'300, jak w TV']],u.cel)}
+ <button class="b glowny">Zaczynamy</button>${z?'<button type="button" class="b" id="wzn">Wróć do przerwanej gry</button>':''}<p class="pom">Punkty przy odpowiedziach są przygotowane na potrzeby gry, a nie z prawdziwej ankiety.</p></form>`;podepnijPasek();
+ const cz=()=>{u.n=[$('#n0').value,$('#n1').value]};app.querySelectorAll('[data-poz]').forEach(b=>b.onclick=()=>{cz();u.poz=+b.dataset.poz;rys()});app.querySelectorAll('[data-cel]').forEach(b=>b.onclick=()=>{cz();u.cel=+b.dataset.cel;rys()});
+ $('form').onsubmit=e=>{e.preventDefault();cz();u.n=u.n.map((x,i)=>x.trim()||['Czerwoni','Niebiescy'][i]);zachowaj('fam-ust',u);nowa(u.n,u.cel,u.poz)};if(z)$('#wzn').onclick=()=>{S=z;if(S.fin)S.fin.run=false;render()}};rys()}
+function panelRundy(){const q=Q(),T=t=>`<b class="tk${t}">${esc(S.n[t])}</b>`;let co='',btn='';
+ if(S.f==='pojedynek'&&S.zgl===null){co='Przeczytaj pytanie. Kto pierwszy się zgłosił?';btn=`<button class="duzy k0" data-zgl="0">${esc(S.n[0])}<kbd>A</kbd></button><button class="duzy k1" data-zgl="1">${esc(S.n[1])}<kbd>L</kbd></button>`}
+ else if(S.f==='pojedynek')co=`Pojedynek: odpowiada ${T(S.tura)}. Kliknij odpowiedź na liście albo „Błąd”.`;
+ else if(S.f==='decyzja'){co=`Pojedynek wygrywa ${T(S.kto)}. Gracie czy oddajecie pytanie?`;btn=`<button class="duzy zielony" id="gramy">Gramy</button><button class="duzy szary" id="oddaj">Oddajemy</button>`}
+ else if(S.f==='gra')co=`Odpowiada ${T(S.kto)}. Błędy: ${S.bl} z 3.${S.bl===2?` ${T(inna(S.kto))} może się już naradzać.`:''}`;
+ else if(S.f==='przejecie')co=`Trzy błędy! ${T(inna(S.kto))} ma jedną odpowiedź, żeby przejąć ${S.suma} pkt.`;
+ else if(S.f==='zmiana'){co='Cztery złe odpowiedzi. Zmieniamy pytanie.';btn='<button class="duzy zielony" id="inne">Nowe pytanie</button>'}
+ else{const g=S.pkt.findIndex(x=>x>=S.cel);co=`Rundę wygrywa ${T(S.wyn)}: +${S.suma} pkt. ${S.odk.length<q.o.length?'Odkryj pozostałe odpowiedzi (bez punktów).':''}`;btn=(g>=0?`<button class="duzy zielony" data-fin="${g}">Finał: ${esc(S.n[g])}</button>`:'')+`<button class="duzy ${g>=0?'szary':'zielony'}" id="dalej">Następna runda</button>`}
+ const klik=!['zmiana','decyzja'].includes(S.f)&&!(S.f==='pojedynek'&&S.tura===null);
+ return`<div class="nag"><h2>Runda ${S.runda}${mnoznik(S.runda)>1?`, punkty ×${mnoznik(S.runda)}`:''}</h2><span>W puli: ${S.suma}</span></div><p class="pytanie">${esc(q.q)}</p><div class="rz"><button class="b" id="pokaz">${S.pokaz?'Ukryj pytanie na TV':'Pokaż pytanie na TV'}</button><button class="b" id="zmien">Zmień pytanie</button></div>
+ <p class="co">${co}</p>${btn?`<div class="duze">${btn}</div>`:''}
+ <div class="fodp">${q.o.map((o,i)=>`<button data-o="${i}" class="${S.odk.includes(i)?'jest':''}" ${klik&&!S.odk.includes(i)?'':'disabled'}><kbd>${i+1}</kbd><span>${esc(o.t)}</span><b>${o.p}</b></button>`).join('')}</div>
+ <div class="akcje"><button class="b blad" id="blad" ${klik&&S.f!=='koniec'?'':'disabled'}>Błąd<kbd>X</kbd></button><button class="b" id="cofnij" ${cofka.length?'':'disabled'}>Cofnij<kbd>Backspace</kbd></button></div>`}
+function panelFinalu(){const F=S.fin,g=F.gr,s=F.ods[g];let co=F.koniec?(F.wyg?`Wygrana! ${sumaF()} punktów.`:`Koniec finału: ${sumaF()} punktów, zabrakło ${200-sumaF()}.`):s===10?'Pierwsza osoba skończyła. Zawołaj drugą, tablica zakryje odpowiedzi.':s?'Odsłaniaj odpowiedzi po kolei.':g?'Druga osoba, 20 sekund. Nie może powtórzyć odpowiedzi pierwszej.':'Pierwsza osoba, 15 sekund. Druga wychodzi z pokoju.';
+ return`<div class="nag"><h2>Finał: ${esc(S.n[F.kto])}</h2><span>Razem: ${sumaF()} z 200</span></div><p class="co">${co}</p>
+ <div class="akcje finakc">${s||F.koniec?'':`<button class="b stopstart ${F.run?'stoi':''}" id="finstart" ${F.ms<=0?'disabled':''}>${F.run?'Zatrzymaj czas':'Włącz czas'}<kbd>F2</kbd></button><strong id="finz">${Math.ceil(F.ms/1000)}</strong>`}${s<10&&!F.run?`<button class="b dobrze" id="odslon">${s%2?'Pokaż punkty':'Odsłoń odpowiedź'}<kbd>Enter</kbd></button>`:''}${s===10&&!g&&!F.koniec?'<button class="b dobrze" id="drugi">Druga osoba</button>':''}<button class="b" id="cofnij" ${cofka.length?'':'disabled'}>Cofnij</button></div>
+ ${F.q.map((qi,k)=>{const q=FAMILIADA[qi],w=F.w[g][k];return`<div class="fpyt"><p>${k+1}. ${esc(q.q)}</p><div>${q.o.map((o,i)=>`<button data-f="${k},${i}" class="${w?.t===o.t?'wybr':''}" ${s?'disabled':''} ${powt(k,o.t)?'data-powt="1"':''}>${esc(o.t)} <b>${o.p}</b></button>`).join('')}<input data-w="${k}" id="w${k}" maxlength="11" aria-label="Inna odpowiedź na pytanie ${k+1}" placeholder="inna (0 pkt)" value="${esc(w&&!w.p?w.t:wpis[k])}" ${s?'disabled':''}></div></div>`}).join('')}`}
+function render(){if(!S){setup();wyslij();rozsyl();return}const fok=document.activeElement?.id;
+ if(!$('#lewa')){app.innerHTML=pasek()+`<header><div id="druz"></div></header><main><section id="lewa"></section><aside>${ekranTV}<h3>Telefony</h3><div id="telefony"></div><h3>Na telewizorze pokaż</h3><div class="rz"><button class="b" data-e="tytul">Tytuł</button><button class="b" data-e="zasady">Zasady</button><button class="b" data-e="gra">Grę</button><button class="b" data-e="final">Finał</button><button class="b" data-e="koniec">Zwycięzcę</button></div><h3>Poziom kolejnych pytań</h3><div id="poziomy"></div><details id="lista"><summary>Wybierz pytanie z listy</summary><div></div></details><h3>Dźwięki</h3><div class="rz">${[['wejscie','Czołówka'],['brawa','Brawa'],['blad','Błąd'],['dzynk','Dobra']].map(([k,n])=>`<button class="b" data-dz="${k}">${n}</button>`).join('')}</div><button class="b cichy" id="nowa">Zakończ i zacznij nową grę</button></aside></main>`;podepnijPasek();
+  $('#tv').onclick=otworzTV;app.querySelectorAll('[data-dz]').forEach(b=>b.onclick=()=>dzwiek(b.dataset.dz));
+  app.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{if(b.dataset.e==='final'&&!S.fin){const g=S.pkt[0]>=S.pkt[1]?0:1;if(confirm('Przejść od razu do finału? Zagra: '+S.n[g]))doFinalu(g);return}if(S.fin)S.fin.run=false;S.ekran=b.dataset.e;if(S.ekran==='koniec')dzwiek('wygrana');zapisz();render()});
+  $('#nowa').onclick=()=>{if(confirm('Zakończyć tę grę i zacząć nową?')){S=null;cofka=[];localStorage.removeItem(KEY);render()}};
+  $('#lista').ontoggle=()=>{if($('#lista').open)$('#lista div').innerHTML=[1,2,3].map(p=>`<h4>${POZIOMY[p]}</h4>`+FAMILIADA.map((q,i)=>q.p===p?`<button data-q="${i}">${esc(q.q)}</button>`:'').join('')).join('')};
+  $('#lista').onclick=e=>{const i=e.target.dataset?.q;if(i===undefined)return;if(S.ekran==='final')return;if(S.odk.length&&S.f!=='koniec'&&!confirm('Ta runda już trwa. Zmienić pytanie?'))return;S.ekran='gra';zmienPyt(+i)}}
+ $('#druz').innerHTML=S.n.map((n,t)=>`<div class="dr d${t} ${(S.ekran==='final'?S.fin.kto===t:S.kto===t||S.tura===t&&S.f==='pojedynek')?'akt':''}"><div class="wyb"><small>Punkty</small><b>${esc(n)}</b></div><span class="zeg">${S.pkt[t]}</span><div class="kor"><button data-p="${t},5">+5</button><button data-p="${t},-5">−5</button><button data-n="${t}" class="szer">Zmień nazwę</button></div></div>`).join('');
+ app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const[t,x]=b.dataset.p.split(',').map(Number);zrob(()=>S.pkt[t]=Math.max(0,S.pkt[t]+x))});
+ app.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{const t=+b.dataset.n,n=prompt('Nazwa drużyny',S.n[t]);if(n?.trim())zrob(()=>S.n[t]=n.trim().slice(0,14))});
+ $('#poziomy').innerHTML=zakladki('poz',[[1,'Łatwy'],[2,'Średni'],[3,'Trudny']],S.poz);app.querySelectorAll('[data-poz]').forEach(b=>b.onclick=()=>{S.poz=+b.dataset.poz;zapisz();render()});
+ app.querySelectorAll('[data-e]').forEach(b=>b.classList.toggle('wybr',b.dataset.e===S.ekran));
+ $('#lewa').innerHTML=S.ekran==='final'?panelFinalu():S.ekran==='gra'?panelRundy():`<div class="nag"><h2>${S.ekran==='koniec'?'Koniec gry':S.ekran==='zasady'?'Zasady na telewizorze':S.ekran==='kod'?'Kod dla telefonów jest na telewizorze':'Witamy w Familiadzie'}</h2></div><p class="co">${S.ekran==='zasady'?'Przeczytaj zasady na głos, potem pokaż grę.':S.ekran==='kod'?'Niech drużyny zeskanują QR albo wpiszą kod. Połączone telefony pojawią się po prawej.':'Na telewizorze widać tablicę tytułową.'}</p><div class="duze"><button class="duzy zielony" id="dogry">${S.fin?'Wróć do finału':'Pokaż grę'}</button></div>`;
+ const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
+ app.querySelectorAll('[data-zgl]').forEach(b=>b.onclick=()=>zglos(+b.dataset.zgl));app.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>odkryj(+b.dataset.o));app.querySelectorAll('[data-fin]').forEach(b=>b.onclick=()=>doFinalu(+b.dataset.fin));
+ on('#gramy',()=>gramy(S.kto));on('#oddaj',()=>gramy(inna(S.kto)));on('#inne',()=>zmienPyt());on('#zmien',()=>{if(!S.odk.length||S.f==='koniec'||confirm('Ta runda już trwa. Zmienić pytanie?'))zmienPyt()});on('#dalej',dalej);on('#blad',blad);on('#cofnij',cofnij);on('#pokaz',()=>{S.pokaz=!S.pokaz;zapisz();render()});on('#dogry',()=>{S.ekran=S.fin?'final':'gra';zapisz();render()});
+ on('#finstart',finStart);on('#odslon',odslon);on('#drugi',drugi);
+ app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const[k,i]=b.dataset.f.split(',').map(Number),o=FAMILIADA[S.fin.q[k]].o[i],w=S.fin.w[S.fin.gr][k];wpis[k]='';w?.t===o.t?finOdp(k,null):finOdp(k,o.t,o.p)});
+ app.querySelectorAll('[data-w]').forEach(e=>{e.oninput=()=>{const k=+e.dataset.w,x=e.value.trim();wpis[k]=e.value;S.fin.w[S.fin.gr][k]=x?{t:x,p:0}:null;app.querySelectorAll(`[data-f^="${k},"]`).forEach(b=>b.classList.remove('wybr'));zapisz()};e.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();ev.stopPropagation();($('#w'+(+e.dataset.w+1))||e).focus()}}});
+ rysujTel();rozsyl();
+ if(fok&&/^w\d$/.test(fok)&&$('#'+fok)&&!$('#'+fok).disabled)$('#'+fok).focus();wyslij()}
+function cofnij(){if(!cofka.length)return;const run=S.fin?.run;S=JSON.parse(cofka.pop());if(S.fin&&run)S.fin.run=false;zapisz();render()}
+function klawisz(k){if(!S)return false;const l=k.toLowerCase();if(S.ekran==='final'){if(k==='F2'){if(!S.fin.ods[S.fin.gr])finStart();return true}if(k==='Enter'&&!S.fin.run&&document.activeElement?.tagName!=='BUTTON'){if(S.fin.ods[S.fin.gr]<10)odslon();return true}return false}
+ if(S.ekran!=='gra')return false;if(k==='Backspace'){cofnij();return true}if(l==='a'){zglos(0);return true}if(l==='l'){zglos(1);return true}if(l==='x'){blad();return true}if(/^[1-6]$/.test(k)){odkryj(+k-1);return true}return false}
+render();

@@ -1,23 +1,29 @@
-const $=s=>document.querySelector(s),app=$('#app');document.body.className='host';
-const tas=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-let S=null,tvWin=null,last=0,draft='',peek=false,nextT=null,ac=null;
-const KEY='teleturniej-swieta-2';
-function dzwiek(k){try{ac=ac||new AudioContext();ac.resume();const nut={ok:[[660,0],[880,.1],[1320,.2]],zle:[[180,0],[140,.15]],start:[[523,0],[784,.12]],stop:[[784,0],[523,.12]],koniec:[[440,0],[330,.25],[220,.5]],final:[[523,0],[659,.15],[784,.3],[1047,.45],[784,.65],[1047,.8]],tik:[[1000,0]]}[k];
- for(const[f,t]of nut){const o=ac.createOscillator(),g=ac.createGain();o.type=k==='zle'?'sawtooth':'triangle';o.frequency.value=f;const s=ac.currentTime+t,d=k==='tik'?.05:.28;g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(k==='tik'?.05:.22,s+.01);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+d+.02)}}catch(e){}}
-function nowa(n1,n2,min){
- const ob=tas(OBRAZY),al=tas(ALFABET),sl=tas(SLOWA),zd=tas(ZDANIA),ka=tas(KALAMBURY);
- const T=[0,1].map(t=>({n:[n1,n2][t],ms:min*6e4,r:[
-  {it:ob.slice(t*6,t*6+6).map(o=>({...o,kol:tas([...Array(24).keys()])})),i:0,odk:1,w:[]},
-  {kat:al[t].k,it:Object.entries(al[t].l).map(([l,p])=>({l,p})),i:0,w:[]},
-  {s:sl[t].s,p:tas([...new Set(sl[t].p)].filter(w=>zLiter(w,sl[t].s))),w:[],i:0},
-  {it:zd.slice(t*5,t*5+5).map(h=>({h})),i:0,w:[]},
-  {it:ka.slice(t*4,t*4+4).map(h=>({h})),i:0,w:[]}]}));
- S={max:min*6e4,kara:10,T,r:0,t:0,run:false,ekran:'tytul',msg:null,bonus:false};zapisz();render()}
-const zapisz=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const P=()=>S.T[S.t].r[S.r],ukonczone=(t,r)=>S.T[t].r[r].i>=RUNDY[r].ile;
+let S=null,last=0,draft='',peek=false,nextT=null,katOtw=false;
+const KEY='teleturniej-para-3',NAZWY=['Renifery','Bałwany','Pierniki','Śnieżynki'],ILE=p=>[6,22,[0,6,8,10][p],5,4],CZAS=[0,1300,1800,2400];
+// Kategorie do wyboru w danej rundzie: [nazwa, poziom]
+const PULA=[OBRAZY,ALFABET,SLOWA,ZDANIA,KALAMBURY];
+function kategorie(r){if(r===0)return [...new Set(OBRAZY.map(o=>o.k))].map(k=>[k,0]);if(r===2)return SLOWA.map(x=>[x.s,x.p]);return PULA[r].map(x=>[x.k,x.p])}
+function zajete(r,t){const u=new Set();S.T.forEach((x,i)=>{const p=x.r[r];if(!p)return;if(r===1){if(i!==t)u.add(p.kat)}else if(r===2){if(i!==t)u.add(p.s)}else p.it.forEach((q,n)=>{if(i!==t||n<p.i)u.add(q.h)})});return u}
+const wybierz=(l,n,u)=>{const a=tas(l.filter(x=>!u.has(x.h))),b=tas(l.filter(x=>u.has(x.h)));return [...a,...b].slice(0,n)};
+function losuj(t,r,poz,kat){const u=zajete(r,t),n=S.ile[r],st=S.T[t].r[r],i=st?.i||0;
+ if(r===1){const c=kat?ALFABET.find(a=>a.k===kat):null,l=ALFABET.filter(a=>a.p===poz),w=c||tas(l.filter(a=>!u.has(a.k)))[0]||tas(l)[0];const L=[...'ABCDEFGHIJKLMNOPRSTUWZ'];return{kat:c||!kat?w.k:kat,it:L.map((l,k)=>({l,p:c||!kat?w.s.split('|')[k]:''})),i:0,w:[]}}
+ if(r===2){const l=SLOWA.filter(a=>a.p===poz),x=kat||(tas(l.filter(a=>!u.has(a.s)))[0]||tas(l)[0]).s;return{s:x,p:tas(WSZYSTKIE[x]?.czeste.split(' ').filter(w=>w.length>3)||[]),w:[],i:0}}
+ let l;if(r===0){l=OBRAZY.filter(o=>kat?o.k===kat:o.p===poz);if(kat){const tenPoz=l.filter(o=>o.p<=poz);if(tenPoz.length>=n)l=tenPoz}}
+ else l=PULA[r].filter(a=>kat?a.k===kat:a.p===poz).flatMap(a=>a.s.split('|').map(h=>({h})));
+ let it=wybierz(l,n-i,u);if(r===0)it=it.map(o=>({...o,kol:tas([...Array(24).keys()])}));
+ if(it.length<n-i)it=[...it,...wybierz(l,n-i-it.length,new Set())];
+ return{it:[...(st?st.it.slice(0,i):[]),...it],i,odk:1,w:st?st.w.slice(0,i):[],kat:kat||''}}
+const nietkniete=(t,r)=>{const p=S.T[t].r[r];return !p.i&&!p.w.some(Boolean)};
+function zmienKat(k){if(S.run||nextT||ukonczone(S.t,S.r))return;if((S.r===1||S.r===2)&&!nietkniete(S.t,S.r)&&!confirm('Ta drużyna już zaczęła. Zmienić i zacząć tę rundę od nowa?'))return;S.T[S.t].r[S.r]=losuj(S.t,S.r,S.poz,k);S.msg=null;draft='';peek=false;zapisz();render()}
+function zmienPoziom(p){if(S.run||nextT)return;S.poz=p;const n=ILE(p);for(let r=0;r<5;r++){if(S.T.every((_,t)=>nietkniete(t,r)))S.ile[r]=n[r];S.T.forEach((_,t)=>{if(nietkniete(t,r)){S.T[t].r[r]=undefined}});S.T.forEach((x,t)=>{if(!x.r[r])x.r[r]=losuj(t,r,p)})}S.msg=null;zapisz();render()}
+function nowa(nazwy,min,poz){S={max:min*6e4,kara:10,poz,ile:ILE(poz),T:nazwy.map(n=>({n,ms:min*6e4,r:[]})),r:0,t:0,run:false,ekran:'tytul',msg:null,bonus:false};
+ for(let r=0;r<5;r++)S.T.forEach((x,t)=>{x.r[r]=losuj(t,r,poz)});dzwiek('wejscie');zapisz();render()}
+const zapisz=()=>zachowaj(KEY,S);
+const P=()=>S.T[S.t].r[S.r],ukonczone=(t,r)=>S.T[t].r[r].i>=S.ile[r];
+const nastepna=()=>{for(let k=1;k<S.T.length;k++){const t=(S.t+k)%S.T.length;if(!ukonczone(t,S.r)&&S.T[t].ms>0)return t}return -1};
 function widok(){ // to, co idzie na telewizor: nigdy nie zawiera tajnych haseł
  if(!S)return{ekran:'czekaj'};
- const p=P(),v={ekran:S.ekran,r:S.r,t:S.t,run:S.run,max:S.max,T:S.T.map((x,i)=>({n:x.n,ms:x.ms,zrob:Math.min(x.r[S.r].i,RUNDY[S.r].ile)})),draft,msg:S.msg,i:p.i,koniec:ukonczone(S.t,S.r)};
+ const p=P(),v={ekran:S.ekran,r:S.r,t:S.t,run:S.run,max:S.max,T:S.T.map((x,i)=>({n:x.n,ms:x.ms,zrob:Math.min(x.r[S.r].i,S.ile[S.r])})),ile:S.ile[S.r],draft,msg:S.msg,i:p.i,koniec:ukonczone(S.t,S.r)};
  if(S.ekran==='gra'){const it=p.it?.[p.i];
   if(S.r===0&&it){v.img=it.img;v.odk=S.msg?.odp?it.kol:(S.run||p.odk>1)?it.kol.slice(0,p.odk):[]}
   if(S.r===1){v.kat=p.kat;v.lit=p.it.map((x,i)=>({l:x.l,w:p.w[i]}))}
@@ -25,12 +31,9 @@ function widok(){ // to, co idzie na telewizor: nigdy nie zawiera tajnych haseł
   if(S.r===3&&it&&(S.run||S.msg))v.h=it.h;
   if(S.r===4&&it)v.slow=it.h.split(' ').length}
  return v}
-function wyslij(){const m={tele:1,v:widok()};if(tvWin&&!tvWin.closed)tvWin.postMessage(m,'*');const f=$('#podglad');if(f)f.contentWindow?.postMessage(m,'*');const l=$('#tvstan');if(l){const on=tvWin&&!tvWin.closed;l.textContent=on?'Telewizor podłączony':'Otwórz okno na telewizor';l.classList.toggle('on',!!on)}}
-addEventListener('message',e=>{if(e.data?.czesc){if(e.source!==$('#podglad')?.contentWindow)tvWin=e.source;wyslij()}});
-function otworzTV(){tvWin=window.open('index.html#tv','teleturniejTV','popup,width=1100,height=650,left='+(screen.availLeft+screen.availWidth+20)+',top=40');setTimeout(wyslij,600)}
 function stop(cicho){if(S.run){S.run=false;if(!cicho)dzwiek('stop')}}
 function startStop(){if(!S)return;if(S.run)stop();else{if(S.T[S.t].ms<=0||ukonczone(S.t,S.r)||S.msg?.odp)return;S.ekran='gra';S.run=true;S.msg=null;last=performance.now();dzwiek('start')}zapisz();render()}
-function druzyna(t){anulujNext();stop(true);S.t=t;S.msg=null;draft='';peek=false;zapisz();render()}
+function druzyna(t){anulujNext();stop(true);S.t=t;if(S.ekran!=='zasady')S.ekran='gra';S.msg=null;draft='';peek=false;zapisz();render()}
 function runda(r){anulujNext();stop(true);S.r=r;S.ekran='zasady';S.msg=null;draft='';peek=false;if(r===3&&!S.bonus){S.bonus=true;S.T.forEach(x=>x.ms+=6e4);S.msg={typ:'info',txt:'Prezent pod choinkę: +1 minuta dla każdej drużyny!'}}zapisz();render()}
 function ekran(e){anulujNext();stop(true);S.ekran=e;S.msg=null;if(e==='final')dzwiek('final');zapisz();render()}
 function anulujNext(){if(nextT){clearTimeout(nextT);nextT=null;dalej()}}
@@ -54,7 +57,7 @@ function slowo(x){const p=P();if(S.r!==2||S.ekran!=='gra')return;const i=p.w.fin
 function rysujSlowa(){const b=$('#slowa');if(!b)return;const p=P(),L=lista(p.s),f=male(draft),u=new Set(p.w.map(q=>male(q.t)));let l=f?[...L.all.filter(w=>w.startsWith(f)),...L.all.filter(w=>w.indexOf(f)>0)]:cale?L.all:L.c;const ile=l.length;if(f)l=l.slice(0,300);
  $('#ileslow').textContent=f?`Pasuje do „${f}”: ${ile}`:cale?`Wszystkie słowa: ${ile}`:`Częste słowa: ${ile}`;$('#cale').textContent=cale?'Pokaż tylko częste':`Pokaż wszystkie (${L.all.length})`;$('#cale').hidden=!!f;
  b.innerHTML=l.map(w=>`<button data-w="${w}" class="${u.has(w)?'ok':''}" ${S.run||u.has(w)?'':'disabled'}>${w}</button>`).join('')||'<p>Nie ma takiego słowa w słowniku.</p>'}
-function pas(){if(S.ekran!=='gra'||nextT||(S.r===0?!obrazTrwa():!S.run)||S.r===1||ukonczone(S.t,S.r))return;const T=S.T[S.t],p=P();T.ms=Math.max(0,T.ms-S.kara*1000);
+function pas(){if(!S||S.ekran!=='gra'||nextT||(S.r===0?!obrazTrwa():!S.run)||S.r===1||ukonczone(S.t,S.r))return;const T=S.T[S.t],p=P();T.ms=Math.max(0,T.ms-S.kara*1000);
  if(S.r===2){const h=p.p.find(w=>!p.w.some(q=>male(q.t)===male(w)));p.w.push({t:h||'pas',ok:false});dzwiek('zle');dalej()}
  else return zakoncz(false,'Pas',p.it[p.i].h);
  zapisz();render()}
@@ -65,52 +68,56 @@ function ustawCzas(t){stop(true);render();const x=prompt('Ile czasu ma mieć dru
  S.T[t].ms=(+m[1]*60+ +(m[2]||0))*1000;S.max=Math.max(...S.T.map(q=>q.ms),6e4);if(S.msg?.typ==='czas'&&S.T[S.t].ms>0)S.msg=null;zapisz();render()}
 let krok=0,sek=0;
 setInterval(()=>{if(!S||!S.run)return;const n=performance.now(),d=n-last;last=n;if(nextT)return;const T=S.T[S.t];T.ms-=d;
- if(S.r===0){krok+=d;if(krok>1300){krok=0;const p=P();if(p.odk<24)p.odk++}}
+ if(S.r===0){krok+=d;if(krok>CZAS[S.poz]){krok=0;const p=P();if(p.odk<24)p.odk++}}
  const s=Math.ceil(T.ms/1000);if(s!==sek){sek=s;if(s<=10&&s>0)dzwiek('tik');zapisz()}
  if(T.ms<=0){T.ms=0;S.run=false;S.msg={typ:'czas',txt:'Koniec czasu!'};dzwiek('koniec');zapisz();render();return}
  document.querySelectorAll('.zeg').forEach((e,i)=>e.textContent=mmss(S.T[i].ms));wyslij()},33);
-function setup(){let z=null;try{z=JSON.parse(localStorage.getItem(KEY))}catch(e){}
- app.innerHTML=`<form class="setup"><h1>Świąteczny teleturniej</h1><p>Dwie drużyny po dwie osoby. Wpisz nazwy i zaczynamy.</p>
- <label>Pierwsza drużyna<input id="n1" maxlength="18" value="Renifery"></label><label>Druga drużyna<input id="n2" maxlength="18" value="Bałwany"></label>
- <label>Czas dla każdej drużyny na cały teleturniej (minuty)<input id="min" type="number" min="1" max="90" step="1" value="10" required></label><div class="rz">${[5,7,10,15,20].map(m=>`<button type="button" class="b" data-m="${m}">${m} min</button>`).join('')}</div>
- <button class="b glowny">Nowa gra</button>${z?'<button type="button" class="b" id="wzn">Wróć do przerwanej gry</button>':''}</form>`;
- $('form').onsubmit=e=>{e.preventDefault();nowa($('#n1').value.trim()||'Renifery',$('#n2').value.trim()||'Bałwany',+$('#min').value)};
+function setup(){const z=wczytaj(KEY),u=wczytaj('para-ust')||{ile:2,n:NAZWY,min:10,poz:1};
+ const rys=()=>{app.innerHTML=pasek()+`<form class="setup"><h1>Para vs para</h1><p>Każda drużyna ma jeden zegar na wszystkie rundy. Wygrywa ta, której zostanie najwięcej czasu.</p>
+ <h3>Ile drużyn</h3>${zakladki('ile',[[2,'2 drużyny'],[3,'3 drużyny'],[4,'4 drużyny']],u.ile)}<div class="nazwy">${[...Array(u.ile)].map((_,i)=>`<label class="k${i}">Drużyna ${i+1}<input data-n="${i}" maxlength="18" value="${esc(u.n[i])}"></label>`).join('')}</div>
+ <h3>Poziom</h3>${zakladki('poz',[[1,'Łatwy'],[2,'Średni'],[3,'Trudny']],u.poz)}
+ <label>Czas dla każdej drużyny na cały teleturniej (minuty)<input id="min" type="number" min="1" max="90" step="1" value="${u.min}" required></label><div class="rz">${[7,10,12,15,20].map(m=>`<button type="button" class="b" data-m="${m}">${m} min</button>`).join('')}</div>
+ <button class="b glowny">Nowa gra</button>${z?'<button type="button" class="b" id="wzn">Wróć do przerwanej gry</button>':''}</form>`;podepnijPasek();
+ const czytaj=()=>{app.querySelectorAll('[data-n]').forEach(e=>u.n[+e.dataset.n]=e.value);u.min=+$('#min').value||10};
+ $('form').onsubmit=e=>{e.preventDefault();czytaj();zachowaj('para-ust',u);nowa(u.n.slice(0,u.ile).map((x,i)=>x.trim()||NAZWY[i]),u.min,u.poz)};
  app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>$('#min').value=b.dataset.m);
- if(z)$('#wzn').onclick=()=>{S=z;S.run=false;if(S.msg?.odp)dalej();render()}}
-function rama(){app.innerHTML=`<header><div id="druz"></div></header><main><section id="lewa"></section><aside>
- <button class="b" id="tv"><span id="tvstan"></span></button><div class="pod"><iframe id="podglad" src="index.html#tv" title="Podgląd telewizora"></iframe><div id="zasl">Podgląd ukryty, bo to Ty zgadujesz hasło</div></div>
- <h3>Runda</h3><div id="rundy"></div><h3>Na telewizorze pokaż</h3><div class="rz"><button class="b" data-e="tytul">Tytuł</button><button class="b" data-e="zasady">Zasady</button><button class="b" data-e="gra">Grę</button><button class="b" data-e="wyniki">Wyniki</button><button class="b" data-e="final">Zwycięzcę</button></div>
- <button class="b cichy" id="nowa">Zakończ i zacznij nową grę</button></aside></main>`;
+ app.querySelectorAll('[data-ile]').forEach(b=>b.onclick=()=>{czytaj();u.ile=+b.dataset.ile;rys()});app.querySelectorAll('[data-poz]').forEach(b=>b.onclick=()=>{czytaj();u.poz=+b.dataset.poz;rys()});
+ if(z)$('#wzn').onclick=()=>{S=z;S.run=false;if(S.msg?.odp)dalej();render()}};rys()}
+function rama(){app.innerHTML=pasek()+`<header><div id="druz"></div></header><main><section id="lewa"></section><aside>${ekranTV}
+ <h3>Runda</h3><div id="rundy"></div><h3>Poziom rund, które się nie zaczęły</h3><div id="poziomy"></div><h3>Na telewizorze pokaż</h3><div class="rz"><button class="b" data-e="tytul">Tytuł</button><button class="b" data-e="zasady">Zasady</button><button class="b" data-e="gra">Grę</button><button class="b" data-e="wyniki">Wyniki</button><button class="b" data-e="final">Zwycięzcę</button></div>
+ <button class="b cichy" id="nowa">Zakończ i zacznij nową grę</button></aside></main>`;podepnijPasek();
  $('#tv').onclick=otworzTV;app.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>ekran(b.dataset.e));
  $('#nowa').onclick=()=>{if(confirm('Zakończyć tę grę i zacząć nową?')){anulujNext();S=null;localStorage.removeItem(KEY);render()}}}
 function render(){if(!S){setup();return}if(!$('#lewa'))rama();
+ $('#druz').className='ile'+S.T.length;$('#poziomy').innerHTML=zakladki('poz',[[1,'Łatwy'],[2,'Średni'],[3,'Trudny']],S.poz);app.querySelectorAll('[data-poz]').forEach(b=>{b.disabled=S.run;b.onclick=()=>zmienPoziom(+b.dataset.poz)});
  $('#druz').innerHTML=S.T.map((x,t)=>`<div class="dr d${t} ${S.t===t?'akt':''}"><button class="wyb" data-t="${t}"><small>${S.t===t?'Teraz gra':'Kliknij, aby wybrać'}</small><b>${esc(x.n)}</b></button><span class="zeg">${mmss(x.ms)}</span><div class="kor"><button data-c="${t},30" title="Dodaj 30 sekund">+30 s</button><button data-c="${t},-10" title="Odejmij 10 sekund">−10 s</button><button data-u="${t}">Ustaw czas</button><button data-n="${t}">Zmień nazwę</button></div></div>`).join('');
  app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>druzyna(+b.dataset.t));
  app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>czas(...b.dataset.c.split(',').map(Number)));
  app.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>ustawCzas(+b.dataset.u));
  app.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{const t=+b.dataset.n;stop(true);const n=prompt('Nazwa drużyny',S.T[t].n);if(n?.trim())S.T[t].n=n.trim().slice(0,18);zapisz();render()});
- $('#rundy').innerHTML=RUNDY.map((r,i)=>`<button class="b ${i===S.r?'wybr':''}" data-r="${i}">${i+1}. ${r.n}<i>${[0,1].map(t=>ukonczone(t,i)?'✓':'·').join(' ')}</i></button>`).join('');
+ $('#rundy').innerHTML=RUNDY.map((r,i)=>`<button class="b ${i===S.r?'wybr':''}" data-r="${i}">${i+1}. ${r.n}<i>${S.T.map((_,t)=>ukonczone(t,i)?'✓':'·').join(' ')}</i></button>`).join('');
  app.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>runda(+b.dataset.r));
  app.querySelectorAll('[data-e]').forEach(b=>b.classList.toggle('wybr',b.dataset.e===S.ekran));
  $('#zasl').hidden=!(S.r===3&&S.ekran==='gra'&&!peek);
  const p=P(),R=RUNDY[S.r],kon=ukonczone(S.t,S.r),it=p.it?.[p.i];let zad='';
- if(kon){const o=1-S.t,ob=ukonczone(o,S.r);zad=`<p class="tajne">Gotowe!</p><p>${!ob?`Teraz kolej na: <b>${esc(S.T[o].n)}</b>`:S.r<4?'Obie drużyny skończyły tę rundę.':'To była ostatnia runda.'}</p><button class="b glowny" id="nast">${!ob?'Wybierz drugą drużynę':S.r<4?'Następna runda':'Pokaż zwycięzcę'}</button>`}
+ if(kon){const o=nastepna(),ob=o<0;zad=`<p class="tajne">Gotowe!</p><p>${!ob?`Teraz kolej na: <b>${esc(S.T[o].n)}</b>`:S.r<4?'Wszyscy skończyli tę rundę.':'To była ostatnia runda.'}</p><button class="b glowny" id="nast">${!ob?'Następna drużyna':S.r<4?'Następna runda':'Pokaż zwycięzcę'}</button>`}
  else{if(S.r===0)zad=`<small>Na obrazie jest</small><p class="tajne">${esc(it.h)}</p>`;
  if(S.r===1)zad=`<small>Kategoria</small><p class="tajne">${esc(p.kat)}</p><div class="lit">${p.it.map((x,n)=>`<div class="${p.w[n]?(p.w[n].ok?'ok':'pas'):''}"><button data-l="${n}" ${S.run||p.w[n]?'':'disabled'}><b>${x.l}</b><span>${esc(x.p)}</span></button>${p.w[n]?`<button class="nie" data-l="${n}">Cofnij</button>`:`<button class="nie" data-x="${n}" ${S.run?'':'disabled'}>Nieudane</button>`}</div>`).join('')}</div>`;
  if(S.r===2)zad=`<small>Układają słowa z liter</small><p class="tajne">${p.s}</p>`;
  if(S.r===3)zad=`<small>Usiądź tyłem do telewizora i zgaduj</small><p class="tajne">${peek||S.msg?.odp?esc(it.h):'? ? ?'}</p><button class="b" id="peek">${peek?'Ukryj hasło':'Podejrzyj hasło'}</button>`;
  if(S.r===4)zad=`<small>Pokaż to hasło tylko osobie, która będzie je odgrywać</small><p class="tajne">${esc(it.h)}</p>`}
- $('#lewa').innerHTML=`<div class="nag"><h2>${R.n}</h2><span>${Math.min(p.i+(kon||S.r===1?0:1),R.ile)} z ${R.ile}</span></div><div class="zad">${zad}</div>
+ $('#lewa').innerHTML=`<div class="nag"><h2>${R.n}</h2><span>${Math.min(p.i+(kon||S.r===1?0:1),S.ile[S.r])} z ${S.ile[S.r]}</span></div><div class="zad">${zad}</div>${kon?'':`<details id="kateg" ${katOtw?'open':''}><summary>${S.r===2?'Wybierz słowo':'Wybierz kategorię'} dla: ${esc(S.T[S.t].n)}${S.r!==2&&p.kat?` <b>${esc(p.kat)}</b>`:''}</summary><div class="kategorie">${[0,1,2,3].map(z=>{const l=kategorie(S.r).filter(x=>x[1]===z);return l.length?`<div>${z?`<h4>${POZIOMY[z]}</h4>`:''}${l.map(([k])=>`<button data-k="${esc(k)}" class="${k===(S.r===2?p.s:p.kat)?'wybr':''}" ${S.run?'disabled':''}>${esc(k)}</button>`).join('')}</div>`:''}).join('')}${S.r===1?`<form id="wlasna"><input maxlength="40" aria-label="Własna kategoria" placeholder="Własna kategoria"><button class="b" ${S.run?'disabled':''}>Ustaw</button></form>`:''}</div></details>`}
  ${S.msg?`<p class="kom ${S.msg.typ}">${({ok:'Dobrze: ',zle:'Nie zgadza się: ',pas:'Pas. ',czas:'',info:''})[S.msg.typ]}${esc(S.msg.typ==='pas'?S.msg.odp:S.msg.txt)}${S.msg.czemu?'. '+esc(S.msg.czemu):''}</p>`:'<p class="kom"></p>'}
  <input id="odp" ${S.r<2?'hidden':''} autocomplete="off" spellcheck="false" placeholder="${S.run?'Wpisz, co mówią, i wciśnij Enter':'Najpierw włącz czas'}" ${kon?'disabled':''}>
  ${S.r===0&&!kon?`<div class="ocena"><button id="tak" ${obrazTrwa()&&!nextT?'':'disabled'}>Zgadli<kbd>F4</kbd></button><button id="niee" ${obrazTrwa()&&!nextT?'':'disabled'}>Nie zgadli, −${S.kara} s<kbd>F8</kbd></button></div>`:''}
  <div class="akcje"><button class="b stopstart ${S.run?'stoi':''}" id="ss">${S.run?'Zatrzymaj czas':'Włącz czas'}<kbd>F2</kbd></button><button class="b dobrze" id="dob" ${S.r<2?'hidden':''}>Zalicz<kbd>F4</kbd></button><button class="b" id="pas" ${S.r<2?'hidden':''}>Pas, −${S.kara} s<kbd>F8</kbd></button><button class="b cichy" id="cof">Cofnij ostatnie</button></div>
- <p class="pom">${S.r===0?'Zielony zalicza hasło, czerwony odejmuje 10 sekund. Po obu gra pokazuje odpowiedź i sama przechodzi do następnego obrazu.':S.r===1?(S.run?'<b>Wciskaj litery na klawiaturze.</b> Litera: zaliczona. Shift + litera: nieudana, −10 sekund. Backspace: cofnij ostatnią.':'Włącz czas (F2), a potem wciskaj na klawiaturze litery, które usłyszysz.'):S.r===2?'Klikaj słowa z listy poniżej albo pisz: lista sama się zawęża, a Enter zalicza. Drugie kliknięcie cofa.':'Enter sprawdza odpowiedź. „Zalicz” uznaje ją nawet wtedy, gdy gra się nie zgadza.'}</p>${S.r===2&&!kon?'<div class="nagsl"><h3 id="ileslow"></h3><button class="b cichy" id="cale"></button></div><div id="slowa"></div>':''}`;
+ <p class="pom">${S.r===0?'Zielony zalicza hasło, czerwony odejmuje 10 sekund. Po obu gra pokazuje odpowiedź i sama przechodzi do następnego obrazu.':S.r===1?(S.run?'<b>Wciskaj litery na klawiaturze.</b> Litera: zaliczona. Shift + litera: nieudana, −10 sekund. Backspace: cofnij ostatnią.':'Wybierz kategorię, włącz czas (F2), a potem wciskaj na klawiaturze litery, które usłyszysz.'):S.r===2?'Klikaj słowa z listy poniżej albo pisz: lista sama się zawęża, a Enter zalicza. Drugie kliknięcie cofa.':'Enter sprawdza odpowiedź. „Zalicz” uznaje ją nawet wtedy, gdy gra się nie zgadza.'}</p>${S.r===2&&!kon?'<div class="nagsl"><h3 id="ileslow"></h3><button class="b cichy" id="cale"></button></div><div id="slowa"></div>':''}`;
+ if($('#kateg')){$('#kateg').ontoggle=e=>{if(e.target.isConnected)katOtw=e.target.open};app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>zmienKat(b.dataset.k));if($('#wlasna'))$('#wlasna').onsubmit=e=>{e.preventDefault();const x=$('#wlasna input').value.trim();if(x)zmienKat(x)}}
  if($('#slowa')){rysujSlowa();$('#slowa').scrollTop=przew;$('#slowa').onscroll=()=>{przew=$('#slowa').scrollTop};$('#slowa').onclick=e=>{const w=e.target.dataset.w;if(w)slowo(w)};$('#cale').onclick=()=>{cale=!cale;przew=0;rysujSlowa();$('#slowa').scrollTop=0}}
  const o=$('#odp');o.value=draft;if(!kon&&S.r>1)o.focus();if($('#tak')){$('#tak').onclick=()=>sprawdz(true);$('#niee').onclick=pas}app.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>litera(+b.dataset.l));app.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>litera(+b.dataset.x,false));o.oninput=()=>{draft=o.value;if(S.msg&&!S.msg.odp&&draft){S.msg=null;$('.kom').textContent='';$('.kom').className='kom'}rysujSlowa();wyslij()};o.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();sprawdz(false)}};
  $('#ss').onclick=startStop;$('#dob').onclick=()=>sprawdz(true);$('#pas').onclick=pas;$('#cof').onclick=cofnij;
  if($('#peek'))$('#peek').onclick=()=>{peek=!peek;render()};
- if($('#nast'))$('#nast').onclick=()=>{const o=1-S.t;if(!ukonczone(o,S.r))druzyna(o);else if(S.r<4)runda(S.r+1);else ekran('final')};
+ if($('#nast'))$('#nast').onclick=()=>{const o=nastepna();if(o>=0)druzyna(o);else if(S.r<4)runda(S.r+1);else ekran('final')};
  wyslij()}
 function klawisz(k,shift){ // zwraca true, gdy klawisz coś zrobił
  if(!S)return false;const f={F2:startStop,F4:()=>sprawdz(true),F8:pas}[k];if(f){f();return true}
@@ -118,6 +125,4 @@ function klawisz(k,shift){ // zwraca true, gdy klawisz coś zrobił
  if(k==='Backspace'){cofnij();return true}
  const n=P().it.findIndex(x=>x.l===k.toUpperCase());if(n<0||!S.run||P().w[n])return false;
  litera(n,!shift);return true}
-addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey)return;if(e.repeat){if(/^F[248]$/.test(e.key))e.preventDefault();return}if(klawisz(e.key,e.shiftKey))e.preventDefault()});
-addEventListener('message',e=>{if(e.data?.klaw&&e.source===tvWin)klawisz(String(e.data.klaw),!!e.data.shift)});
-setInterval(()=>{if(S)wyslij()},1000);render();
+render();
