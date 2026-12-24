@@ -33,3 +33,4 @@ function rysuj(){const k=JSON.stringify([v.ekran,v.r,v.t,v.i,v.koniec,v.msg?.typ
  const cz=v.T[v.t].ms/v.max*N;document.querySelectorAll('#lampki i').forEach((e,i)=>e.classList.toggle('zg',i>=cz))}
 addEventListener('message',e=>{if(e.data?.tele){v=e.data.v;rysuj()}});rysuj();
 const kto=()=>(window.parent!==window?parent:opener)?.postMessage({czesc:1},'*');kto();setInterval(kto,2000);
+if(window.parent===window)addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||!/^(F[248]|Backspace|[a-z])$/i.test(e.key))return;e.preventDefault();opener?.postMessage({klaw:e.key,shift:e.shiftKey},'*')});

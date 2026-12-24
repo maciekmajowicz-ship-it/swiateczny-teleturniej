@@ -99,12 +99,18 @@ function render(){if(!S){setup();return}if(!$('#lewa'))rama();
  <input id="odp" ${S.r<2?'hidden':''} autocomplete="off" spellcheck="false" placeholder="${S.run?'Wpisz, co mówią, i wciśnij Enter':'Najpierw włącz czas'}" ${kon?'disabled':''}>
  ${S.r===0&&!kon?`<div class="ocena"><button id="tak" ${obrazTrwa()&&!nextT?'':'disabled'}>Zgadli<kbd>F4</kbd></button><button id="niee" ${obrazTrwa()&&!nextT?'':'disabled'}>Nie zgadli, −${S.kara} s<kbd>F8</kbd></button></div>`:''}
  <div class="akcje"><button class="b stopstart ${S.run?'stoi':''}" id="ss">${S.run?'Zatrzymaj czas':'Włącz czas'}<kbd>F2</kbd></button><button class="b dobrze" id="dob" ${S.r<2?'hidden':''}>Zalicz<kbd>F4</kbd></button><button class="b" id="pas" ${S.r<2?'hidden':''}>Pas, −${S.kara} s<kbd>F8</kbd></button><button class="b cichy" id="cof">Cofnij ostatnie</button></div>
- <p class="pom">${S.r===0?'Zielony zalicza hasło, czerwony odejmuje 10 sekund. Po obu gra pokazuje odpowiedź i sama przechodzi do następnego obrazu.':S.r===1?(S.run?'Słuchaj i klikaj literę, na którą padło słowo (albo wciśnij ją na klawiaturze). „Nieudane” odejmuje 10 sekund (na klawiaturze Shift + litera).':'Włącz czas, a potem klikaj litery, które usłyszysz.'):'Enter sprawdza odpowiedź. „Zalicz” uznaje ją nawet wtedy, gdy gra się nie zgadza.'}</p>`;
+ <p class="pom">${S.r===0?'Zielony zalicza hasło, czerwony odejmuje 10 sekund. Po obu gra pokazuje odpowiedź i sama przechodzi do następnego obrazu.':S.r===1?(S.run?'<b>Wciskaj litery na klawiaturze.</b> Litera: zaliczona. Shift + litera: nieudana, −10 sekund. Backspace: cofnij ostatnią.':'Włącz czas (F2), a potem wciskaj na klawiaturze litery, które usłyszysz.'):'Enter sprawdza odpowiedź. „Zalicz” uznaje ją nawet wtedy, gdy gra się nie zgadza.'}</p>`;
  const o=$('#odp');o.value=draft;if(!kon&&S.r>1)o.focus();if($('#tak')){$('#tak').onclick=()=>sprawdz(true);$('#niee').onclick=pas}app.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>litera(+b.dataset.l));app.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>litera(+b.dataset.x,false));o.oninput=()=>{draft=o.value;if(S.msg&&!S.msg.odp&&draft){S.msg=null;$('.kom').textContent='';$('.kom').className='kom'}wyslij()};o.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();sprawdz(false)}};
  $('#ss').onclick=startStop;$('#dob').onclick=()=>sprawdz(true);$('#pas').onclick=pas;$('#cof').onclick=cofnij;
  if($('#peek'))$('#peek').onclick=()=>{peek=!peek;render()};
  if($('#nast'))$('#nast').onclick=()=>{const o=1-S.t;if(!ukonczone(o,S.r))druzyna(o);else if(S.r<4)runda(S.r+1);else ekran('final')};
  wyslij()}
-addEventListener('keydown',e=>{if(!S)return;const f={F2:startStop,F4:()=>sprawdz(true),F8:pas}[e.key];if(f&&!e.altKey){e.preventDefault();if(!e.repeat)f();return}
- if(S.r===1&&S.run&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey){const n=P().it.findIndex(x=>x.l===e.key.toUpperCase());if(n>=0&&!P().w[n]){e.preventDefault();litera(n,!e.shiftKey)}}});
+function klawisz(k,shift){ // zwraca true, gdy klawisz coś zrobił
+ if(!S)return false;const f={F2:startStop,F4:()=>sprawdz(true),F8:pas}[k];if(f){f();return true}
+ if(S.r!==1||S.ekran!=='gra')return false;
+ if(k==='Backspace'){cofnij();return true}
+ const n=P().it.findIndex(x=>x.l===k.toUpperCase());if(n<0||!S.run||P().w[n])return false;
+ litera(n,!shift);return true}
+addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey)return;if(e.repeat){if(/^F[248]$/.test(e.key))e.preventDefault();return}if(klawisz(e.key,e.shiftKey))e.preventDefault()});
+addEventListener('message',e=>{if(e.data?.klaw&&e.source===tvWin)klawisz(String(e.data.klaw),!!e.data.shift)});
 setInterval(()=>{if(S)wyslij()},1000);render();
