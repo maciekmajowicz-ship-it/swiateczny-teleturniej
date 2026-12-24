@@ -16,7 +16,7 @@ function losuj(t,r,poz,kat){const u=zajete(r,t),n=S.ile[r],st=S.T[t].r[r],i=st?.
 const nietkniete=(t,r)=>{const p=S.T[t].r[r];return !p.i&&!p.w.some(Boolean)};
 function zmienKat(k){if(S.run||nextT||ukonczone(S.t,S.r))return;if((S.r===1||S.r===2)&&!nietkniete(S.t,S.r)&&!confirm('Ta drużyna już zaczęła. Zmienić i zacząć tę rundę od nowa?'))return;S.T[S.t].r[S.r]=losuj(S.t,S.r,S.poz,k);S.msg=null;draft='';peek=false;zapisz();render()}
 function zmienPoziom(p){if(S.run||nextT)return;S.poz=p;const n=ILE(p);for(let r=0;r<5;r++){if(S.T.every((_,t)=>nietkniete(t,r)))S.ile[r]=n[r];S.T.forEach((_,t)=>{if(nietkniete(t,r)){S.T[t].r[r]=undefined}});S.T.forEach((x,t)=>{if(!x.r[r])x.r[r]=losuj(t,r,p)})}S.msg=null;zapisz();render()}
-function nowa(nazwy,min,poz){S={max:min*6e4,kara:10,poz,ile:ILE(poz),T:nazwy.map(n=>({n,ms:min*6e4,r:[]})),r:0,t:0,run:false,ekran:'tytul',msg:null,bonus:false};
+function nowa(nazwy,min,poz){nieAuto();S={max:min*6e4,kara:10,poz,ile:ILE(poz),T:nazwy.map(n=>({n,ms:min*6e4,r:[]})),r:0,t:0,run:false,ekran:'tytul',msg:null,bonus:false};
  for(let r=0;r<5;r++)S.T.forEach((x,t)=>{x.r[r]=losuj(t,r,poz)});dzwiek('wejscie');zapisz();render()}
 const zapisz=()=>zachowaj(KEY,S);
 const P=()=>S.T[S.t].r[S.r],ukonczone=(t,r)=>S.T[t].r[r].i>=S.ile[r];
@@ -30,12 +30,19 @@ function widok(){ // to, co idzie na telewizor: nigdy nie zawiera tajnych haseł
   if(S.r===2){v.s=p.s;v.w=p.w}
   if(S.r===3&&it&&(S.run||S.msg))v.h=it.h;
   if(S.r===4&&it)v.slow=it.h.split(' ').length}
+ if(S.ekran==='final'){const m=Math.max(...S.T.map(x=>x.ms));v.zw=S.T.flatMap((x,i)=>x.ms===m?[i]:[])}
+ if(S.ekran==='wyniki')v.tab=tabela();
  return v}
+const TK=['#c3202c','#1f63c9','#7a3fb5','#b85f04'];
+function tabela(){const l=S.T.map((x,i)=>{const w=x.r.flatMap(r=>r.w).filter(Boolean);return{n:x.n,k:TK[i],ms:x.ms,c:[w.filter(y=>y.ok).length,w.filter(y=>!y.ok).length,mmss(x.ms)]}}).sort((a,b)=>b.ms-a.ms);l.forEach(x=>x.m=1+l.filter(y=>y.ms>x.ms).length);return{tyt:koniecPary()?'Wyniki końcowe':'Wyniki',kol:['Zaliczone','Nieudane','Został czas'],w:l.map(({ms,...x})=>x)}}
+// Koniec, gdy każda drużyna skończyła wszystkie rundy albo straciła cały czas. Rundy, których nikt nie ruszył, można pominąć.
+function koniecPary(){const r=[0,1,2,3,4],ruszona=k=>S.T.some((_,t)=>!nietkniete(t,k));return S.T.every((x,t)=>x.ms<=0||r.every(k=>ukonczone(t,k)||(k<4&&S.r===4&&!ruszona(k))))}
+setInterval(()=>{if(!S||S.run||nextT||S.ekran!=='gra')return;const k=koniecPary();if(!k){S.kon=false;return}if(S.kon)return;S.kon=true;zapisz();zaplanuj(1900,()=>{if(S?.ekran==='gra'&&koniecPary())ekran('final')})},400);
 function stop(cicho){if(S.run){S.run=false;if(!cicho)dzwiek('stop')}}
 function startStop(){if(!S)return;if(S.run)stop();else{if(S.T[S.t].ms<=0||ukonczone(S.t,S.r)||S.msg?.odp)return;S.ekran='gra';S.run=true;S.msg=null;last=performance.now();dzwiek('start')}zapisz();render()}
 function druzyna(t){anulujNext();stop(true);S.t=t;if(S.ekran!=='zasady')S.ekran='gra';S.msg=null;draft='';peek=false;zapisz();render()}
 function runda(r){anulujNext();stop(true);S.r=r;S.ekran='zasady';S.msg=null;draft='';peek=false;if(r===3&&!S.bonus){S.bonus=true;S.T.forEach(x=>x.ms+=6e4);S.msg={typ:'info',txt:'Prezent pod choinkę: +1 minuta dla każdej drużyny!'}}zapisz();render()}
-function ekran(e){anulujNext();stop(true);S.ekran=e;S.msg=null;if(e==='final')dzwiek('final');zapisz();render()}
+function ekran(e){anulujNext();stop(true);S.ekran=e;S.msg=null;nieAuto();if(e==='final'){S.kon=true;dzwiek('wielka');zaplanuj(CZAS_WYGRANEJ,()=>{if(S?.ekran==='final'){dzwiek('punkty');ekran('wyniki')}})}zapisz();render()}
 function anulujNext(){if(nextT){clearTimeout(nextT);nextT=null;dalej()}}
 // Kalambury: pominięte hasło niczego nie zalicza, drużyna dostaje nowe i gra dalej, aż zgadnie
 function noweHaslo(){const p=P(),st=p.it[p.i].h;(p.skip??=[]).push(st);const u=new Set([...S.T.flatMap(x=>[...(x.r[4]?.it||[]).map(q=>q.h),...(x.r[4]?.skip||[])])]),z=f=>PULA[4].filter(f).flatMap(a=>a.s.split('|')).filter(h=>!u.has(h));let l=z(a=>p.kat?a.k===p.kat:a.p===S.poz);if(!l.length)l=z(a=>a.p===S.poz);if(!l.length)l=z(()=>true);if(!l.length)l=PULA[4].flatMap(a=>a.s.split('|')).filter(h=>h!==st);p.it[p.i]={h:tas(l)[0]};S.msg=null;draft='';last=performance.now()}

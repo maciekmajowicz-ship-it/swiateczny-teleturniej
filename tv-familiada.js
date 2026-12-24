@@ -15,7 +15,7 @@ function kolko(c,sw){const k=document.createElement('canvas');k.width=k.height=P
 function tablica(){const b=new Uint8Array(W*H);
  if(v.ekran==='tytul'||v.ekran==='czekaj'){srodek(b,wiersz(1)+3,'FAMILIADA',3);if(v.n){srodek(b,wiersz(5)+4,v.n[0]);srodek(b,wiersz(6)+4,'KONTRA');srodek(b,wiersz(7)+4,v.n[1])}else srodek(b,wiersz(6),'ZARAZ ZACZYNAMY')}
  else if(v.ekran==='zasady'){srodek(b,wiersz(0),'ZASADY');['ZGADNIJ, CO MÓWIŁA WIĘKSZOŚĆ','POJEDYNEK: KTO LEPSZY, GRA','3 BŁĘDY I RYWALE PRZEJMUJĄ','RUNDA 4: PUNKTY ×2','OD RUNDY 5: PUNKTY ×3',`${v.cel} PUNKTÓW DAJE FINAŁ`].forEach((t,i)=>srodek(b,wiersz(2)+Math.round(i*11),t))}
-  else if(v.ekran==='koniec'){const w=v.pkt[0]===v.pkt[1]?-1:v.pkt[0]>v.pkt[1]?0:1;srodek(b,wiersz(1),w<0?'REMIS!':'WYGRYWA DRUŻYNA');srodek(b,wiersz(3)+2,w<0?'BRAWO':v.n[w],(w<0?5:v.n[w].length)<=14&&(w<0?5:v.n[w].length)*12<W?2:1);srodek(b,wiersz(6)+2,`${v.pkt[0]} : ${v.pkt[1]}`,2)}
+  else if(v.ekran==='koniec'){const w=v.zw?.length===1?v.zw[0]:-1;srodek(b,wiersz(1),w<0?'REMIS!':'WYGRYWA DRUŻYNA');srodek(b,wiersz(3)+2,w<0?'BRAWO':v.n[w],(w<0?5:v.n[w].length)<=14&&(w<0?5:v.n[w].length)*12<W?2:1);srodek(b,wiersz(6)+2,`${v.pkt[0]} : ${v.pkt[1]}`,2)}
  else if(v.ekran==='gra'){const n=v.odp.length,y0=n>5?1:1;v.odp.forEach((o,i)=>{const y=wiersz(y0+i);tekst(b,15,y,i+1);if(o){tekst(b,27,y,o.t);tekst(b,15+25*6-String(o.p).length*6,y,o.p)}else{for(let x=0;x<18;x++)kropka(b,29+x*6,y+6);tekst(b,15+23*6,y,'--')}});
   const s='SUMA '+v.suma;tekst(b,15+25*6-s.length*6,wiersz(8),s);const strona=t=>t?W-12:1;
   if(v.kto!==null)for(let i=0;i<v.bl;i++)iks(b,strona(v.kto),14+i*21,11,15);if(v.duzy)iks(b,strona(1-v.kto),20,11,42)}
