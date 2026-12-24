@@ -1,12 +1,12 @@
-const N=24;const LAMPKI='<svg viewBox="0 0 1920 110"><path d="'+[...Array(6)].map((_,i)=>`M${i*320} 12Q${i*320+160} 78 ${i*320+320} 12`).join('')+'" fill="none" stroke="#0a261d" stroke-width="5"/></svg>'+[...Array(N)].map((_,i)=>{const x=(i+.5)/N*1920,u=(x%320)/320,y=12+4*33*u*(1-u);return`<i style="left:${x}px;top:${y}px" class="k${i%4}"></i>`}).join('');
-const snieg=[...Array(40)].map(()=>`<i style="left:${Math.random()*100}%;--s:${6+Math.random()*12}px;animation-duration:${9+Math.random()*12}s;animation-delay:-${Math.random()*20}s"></i>`).join('');let paraObr=false;
+const N=24,LAMPKI='<i></i>'.repeat(N);
+let paraObr=false;
 
 function tresc(){const R=RUNDY[v.r];
  if(v.ekran==='czekaj')return'<div class="srodek"><h1>Para vs para</h1><p>Zaraz zaczynamy</p></div>';
  if(v.ekran==='tytul')return`<div class="srodek"><h1>Para vs para</h1><p class="vs">${v.T.map((x,i)=>`<b class="d${i}">${esc(x.n)}</b>`).join(v.T.length===2?' kontra ':' ')}</p></div>`;
  if(v.ekran==='zasady')return`<div class="srodek regul"><h2>Runda ${v.r+1}</h2><h1>${R.n}</h1><p>${R.o.replace('{n}',v.ile)}</p>${R.z?`<ul class="zas">${R.z.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}${v.msg?`<p class="info">${esc(v.msg.txt)}</p>`:''}</div>`;
  if(v.ekran==='gotowi')return`<div class="srodek gotowi"><h2>Runda ${v.r+1}: ${R.n}</h2><p>Teraz gra</p><h1 class="d${v.t}">${esc(v.T[v.t].n)}</h1><p>${v.pokaz&&!v.pokaz.jest?'Ustalcie, kto pokazuje':v.pokaz?.n?`Pokazuje: ${esc(v.pokaz.n)}`:'Przygotujcie się!'}</p></div>`;if(v.ekran==='wyniki')return'';if(v.ekran==='final'){const l=v.T.map((x,i)=>({...x,i})).sort((a,b)=>b.ms-a.ms),w=l.filter(x=>x.ms===l[0].ms);
-  if(v.ekran==='final')return`<div class="srodek final"><h2>${w.length>1?'Remis!':'Wygrywa drużyna'}</h2><h1>${w.map(x=>esc(x.n)).join(' i ')}</h1><p>Zostało ${mmss(l[0].ms)}</p><p class="info">Wesołych Świąt!</p></div>`;
+  if(v.ekran==='final')return`<div class="srodek final"><h2>${w.length>1?'Remis!':'Wygrywa drużyna'}</h2><h1>${w.map(x=>esc(x.n)).join(' i ')}</h1><p>Zostało ${mmss(l[0].ms)}</p><p class="info">Gratulacje!</p></div>`;
   return`<div class="srodek"><h1>Ile czasu zostało</h1><div class="wyn w${l.length}">${l.map(x=>`<div class="d${x.i}"><b>${esc(x.n)}</b><span>${mmss(x.ms)}</span></div>`).join('')}</div></div>`}
  if(v.msg?.typ==='czas')return'<div class="srodek"><h1>Koniec czasu!</h1></div>';
  if(v.koniec)return`<div class="srodek"><h1>Brawo, ${esc(v.T[v.t].n)}!</h1><p>${R.n}: gotowe</p></div>`;
@@ -27,4 +27,4 @@ function rysujPara(){q('#scena').classList.toggle('wiele',(v.T?.length||0)>2);co
  if(q('#dol').dataset.h!==h){q('#dol').dataset.h=h;q('#dol').innerHTML=h;dopasuj('.odp',30)}
  document.querySelectorAll('#dol .zegar').forEach((e,i)=>e.textContent=mmss(v.T[i].ms));
  const cz=v.T[v.t].ms/v.max*N;document.querySelectorAll('#lampki i').forEach((e,i)=>e.classList.toggle('zg',i>=cz))}
-GRY.para={start(s){s.innerHTML='<div id="snieg">'+snieg+'</div><div id="lampki">'+LAMPKI+'</div><div id="sc"></div><div id="dol"></div>';if(!paraObr){paraObr=true;OBRAZY.forEach(o=>{new Image().src='img/'+o.img+'.jpg'})}},rysuj:rysujPara};
+GRY.para={start(s){s.innerHTML='<div id="swiatla"><i></i><i></i><i></i><i></i></div><div id="lampki">'+LAMPKI+'</div><div id="sc"></div><div id="dol"></div>';if(!paraObr){paraObr=true;OBRAZY.forEach(o=>{new Image().src='img/'+o.img+'.jpg'})}},rysuj:rysujPara};

@@ -1,5 +1,5 @@
 let S=null,last=0,draft='',peek=false,nextT=null,katOtw=false;
-const KEY='teleturniej-para-3',NAZWY=['Renifery','Bałwany','Pierniki','Śnieżynki'],ILE=p=>[6,22,[0,6,8,10][p],5,4],CZAS=[0,1300,1800,2400];
+const KEY='teleturniej-para-3',NAZWY=['Orły','Rekiny','Tygrysy','Sowy'],ILE=p=>[6,22,[0,6,8,10][p],5,4],CZAS=[0,1300,1800,2400];
 // Kategorie do wyboru w danej rundzie: [nazwa, poziom]
 const PULA=[OBRAZY,ALFABET,SLOWA,ZDANIA,KALAMBURY];
 function kategorie(r){if(r===0)return [...new Set(OBRAZY.map(o=>o.k))].map(k=>[k,0]);if(r===2)return SLOWA.map(x=>[x.s,x.p]);return PULA[r].map(x=>[x.k,x.p])}
@@ -43,7 +43,7 @@ setInterval(()=>{if(!S||S.run||nextT||S.ekran!=='gra')return;const k=koniecPary(
 function stop(cicho){if(S.run){S.run=false;if(!cicho)dzwiek('stop')}}
 function startStop(){if(!S)return;if(S.run)stop();else{if(S.T[S.t].ms<=0||ukonczone(S.t,S.r)||S.msg?.odp)return;if(trzebaWybrac()){S.ekran='gra';S.czeka=true;S.msg=null;zapisz();render();const e=$('.ktopok');e?.classList.add('trzes');e?.scrollIntoView({block:'nearest'});return}S.ekran='gra';S.run=true;S.czeka=false;S.msg=null;last=performance.now();dzwiek('start')}zapisz();render()}
 function druzyna(t){anulujNext();stop(true);S.t=t;S.czeka=true;if(S.ekran!=='zasady')S.ekran='gra';S.msg=null;draft='';peek=false;zapisz();render()}
-function runda(r){anulujNext();stop(true);S.r=r;S.ekran='zasady';S.msg=null;draft='';peek=false;if(r===3&&!S.bonus){S.bonus=true;S.T.forEach(x=>x.ms+=6e4);S.msg={typ:'info',txt:'Prezent pod choinkę: +1 minuta dla każdej drużyny!'}}zapisz();render()}
+function runda(r){anulujNext();stop(true);S.r=r;S.ekran='zasady';S.msg=null;draft='';peek=false;if(r===3&&!S.bonus){S.bonus=true;S.T.forEach(x=>x.ms+=6e4);S.msg={typ:'info',txt:'Bonus: +1 minuta dla każdej drużyny!'}}zapisz();render()}
 function ekran(e){anulujNext();stop(true);S.ekran=e;S.msg=null;if(e==='gra')S.czeka=nietkniete(S.t,S.r);nieAuto();if(e==='final'){S.kon=true;dzwiek('wielka');zaplanuj(CZAS_WYGRANEJ,()=>{if(S?.ekran==='final'){dzwiek('punkty');ekran('wyniki')}})}zapisz();render()}
 function anulujNext(){if(nextT){clearTimeout(nextT);nextT=null;dalej()}}
 // Kalambury: pominięte hasło niczego nie zalicza, drużyna dostaje nowe i gra dalej, aż zgadnie
@@ -84,7 +84,7 @@ setInterval(()=>{if(!S||!S.run)return;const n=performance.now(),d=n-last;last=n;
  const s=Math.ceil(T.ms/1000);if(s!==sek){sek=s;if(s<=10&&s>0)dzwiek('tik');zapisz()}
  if(T.ms<=0){T.ms=0;S.run=false;S.msg={typ:'czas',txt:'Koniec czasu!'};dzwiek('koniec');zapisz();render();return}
  document.querySelectorAll('.zeg').forEach((e,i)=>e.textContent=mmss(S.T[i].ms));wyslij()},33);
-function setup(){const z=wczytaj(KEY),u=wczytaj('para-ust')||{ile:2,n:NAZWY,min:10,poz:1};
+function setup(){const z=wczytaj(KEY),u=wczytaj('para-ust')||{ile:2,n:NAZWY,min:10,poz:1};u.n=u.n.map(x=>{const i=['Renifery','Bałwany','Pierniki','Śnieżynki'].indexOf(x);return i<0?x:NAZWY[i]});
  const rys=()=>{app.innerHTML=pasek()+opisGry()+`<form class="setup"><h2>Ustawienia gry</h2>${wyborTrybu()}
  <h3>Ile drużyn</h3>${zakladki('ile',[[2,'2 drużyny'],[3,'3 drużyny'],[4,'4 drużyny']],u.ile)}<div class="nazwy">${[...Array(u.ile)].map((_,i)=>`<label class="k${i}">Drużyna ${i+1}<input data-n="${i}" maxlength="18" value="${esc(u.n[i])}"></label>`).join('')}</div>
  <h3>Poziom</h3>${zakladki('poz',[[1,'Łatwy'],[2,'Średni'],[3,'Trudny']],u.poz)}
