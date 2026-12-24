@@ -5,7 +5,7 @@ function tresc(){const R=RUNDY[v.r];
  if(v.ekran==='czekaj')return'<div class="srodek"><h1>Para vs para</h1><p>Zaraz zaczynamy</p></div>';
  if(v.ekran==='tytul')return`<div class="srodek"><h1>Para vs para</h1><p class="vs">${v.T.map((x,i)=>`<b class="d${i}">${esc(x.n)}</b>`).join(v.T.length===2?' kontra ':' ')}</p></div>`;
  if(v.ekran==='zasady')return`<div class="srodek regul"><h2>Runda ${v.r+1}</h2><h1>${R.n}</h1><p>${R.o.replace('{n}',v.ile)}</p>${R.z?`<ul class="zas">${R.z.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}${v.msg?`<p class="info">${esc(v.msg.txt)}</p>`:''}</div>`;
- if(v.ekran==='wyniki')return'';if(v.ekran==='final'){const l=v.T.map((x,i)=>({...x,i})).sort((a,b)=>b.ms-a.ms),w=l.filter(x=>x.ms===l[0].ms);
+ if(v.ekran==='gotowi')return`<div class="srodek gotowi"><h2>Runda ${v.r+1}: ${R.n}</h2><p>Teraz gra</p><h1 class="d${v.t}">${esc(v.T[v.t].n)}</h1><p>Przygotujcie się!</p></div>`;if(v.ekran==='wyniki')return'';if(v.ekran==='final'){const l=v.T.map((x,i)=>({...x,i})).sort((a,b)=>b.ms-a.ms),w=l.filter(x=>x.ms===l[0].ms);
   if(v.ekran==='final')return`<div class="srodek final"><h2>${w.length>1?'Remis!':'Wygrywa drużyna'}</h2><h1>${w.map(x=>esc(x.n)).join(' i ')}</h1><p>Zostało ${mmss(l[0].ms)}</p><p class="info">Wesołych Świąt!</p></div>`;
   return`<div class="srodek"><h1>Ile czasu zostało</h1><div class="wyn w${l.length}">${l.map(x=>`<div class="d${x.i}"><b>${esc(x.n)}</b><span>${mmss(x.ms)}</span></div>`).join('')}</div></div>`}
  if(v.msg?.typ==='czas')return'<div class="srodek"><h1>Koniec czasu!</h1></div>';

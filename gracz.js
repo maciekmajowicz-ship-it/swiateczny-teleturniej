@@ -25,6 +25,7 @@ menu:()=>duzy(`Cześć, ${esc(m.ja.n)}!`,'Jesteś w pokoju. Prowadzący zaraz wy
 para(v){if(v.ekran==='czekaj'||v.ekran==='tytul')return duzy('Para vs para',v.T?`Grasz w drużynie ${esc(m.ja.dn)}.`:'Zaraz zaczynamy.');const R=RUNDY[v.r],n=esc(v.T[v.t].n);
  if(v.ekran==='zasady')return`<section class="zas"><small>Runda ${v.r+1}</small><h1>${R.n}</h1><p>${R.o.replace('{n}',v.ile)}</p><ul>${R.z.map(x=>`<li>${x}</li>`).join('')}</ul></section>`;
  if(v.ekran==='wyniki'||v.ekran==='final')return duzy(v.ekran==='final'?'Koniec gry':'Ile czasu zostało')+lista(v.T.map((x,i)=>({n:x.n,s:x.ms,t:mmss(x.ms),d:i})));
+ if(v.ekran==='gotowi')return m.tajne?`<section class="tajne"><small>Pokazujesz Ty. Nikomu nie mów!</small><h1>${esc(m.tajne)}</h1><p>Przygotuj się. Zaczniesz, gdy ruszy czas.</p></section>`:duzy(m.moja?'Wasza kolej!':`Teraz gra ${n}`,`${R.n}. ${m.moja?'Przygotujcie się, zadanie pojawi się razem z czasem.':'Zaraz zaczynają.'}`,m.moja?'moja':'')+CZEKAM;
  const z=`<div class="czas ${v.run?'leci':''}"><span id="zeg"></span><small>${v.run?(m.moja?'Wasz czas leci':'Gra '+n):'Czas stoi'}</small></div>`;
  if(v.msg?.typ==='czas')return z+duzy('Koniec czasu!');if(v.koniec)return z+duzy(`Brawo, ${n}!`,'Ta runda jest skończona.');
  const odp=v.msg?.odp?duzy(esc(v.msg.odp),v.msg.typ==='ok'?'Dobrze!':v.msg.nowe?'Pominięte, −10 sekund. Zaraz nowe hasło!':'Pas, −10 sekund',v.msg.typ==='ok'?'dobrze':'zle'):'';

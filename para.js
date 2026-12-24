@@ -21,9 +21,11 @@ function nowa(nazwy,min,poz){nieAuto();S={max:min*6e4,kara:10,poz,ile:ILE(poz),T
 const zapisz=()=>zachowaj(KEY,S);
 const P=()=>S.T[S.t].r[S.r],ukonczone=(t,r)=>S.T[t].r[r].i>=S.ile[r];
 const nastepna=()=>{for(let k=1;k<S.T.length;k++){const t=(S.t+k)%S.T.length;if(!ukonczone(t,S.r)&&S.T[t].ms>0)return t}return -1};
+const oczekuje=()=>S.ekran==='gra'&&!!S.czeka&&!S.run&&!S.msg&&!ukonczone(S.t,S.r);
 function widok(){ // to, co idzie na telewizor: nigdy nie zawiera tajnych haseł
  if(!S)return{ekran:'czekaj'};
  const p=P(),v={ekran:S.ekran,r:S.r,t:S.t,run:S.run,max:S.max,T:S.T.map((x,i)=>({n:x.n,ms:x.ms,zrob:Math.min(x.r[S.r].i,S.ile[S.r])})),ile:S.ile[S.r],draft,msg:S.msg,i:p.i,koniec:ukonczone(S.t,S.r)};
+ if(oczekuje()){v.ekran='gotowi';return v} // zadanie dopiero po włączeniu czasu
  if(S.ekran==='gra'){const it=p.it?.[p.i];
   if(S.r===0&&it){v.img=it.img;v.odk=S.msg?.odp?it.kol:(S.run||p.odk>1)?it.kol.slice(0,p.odk):[]}
   if(S.r===1){v.kat=p.kat;v.lit=p.it.map((x,i)=>({l:x.l,w:p.w[i]}))}
@@ -39,10 +41,10 @@ function tabela(){const l=S.T.map((x,i)=>{const w=x.r.flatMap(r=>r.w).filter(Boo
 function koniecPary(){const r=[0,1,2,3,4],ruszona=k=>S.T.some((_,t)=>!nietkniete(t,k));return S.T.every((x,t)=>x.ms<=0||r.every(k=>ukonczone(t,k)||(k<4&&S.r===4&&!ruszona(k))))}
 setInterval(()=>{if(!S||S.run||nextT||S.ekran!=='gra')return;const k=koniecPary();if(!k){S.kon=false;return}if(S.kon)return;S.kon=true;zapisz();zaplanuj(1900,()=>{if(S?.ekran==='gra'&&koniecPary())ekran('final')})},400);
 function stop(cicho){if(S.run){S.run=false;if(!cicho)dzwiek('stop')}}
-function startStop(){if(!S)return;if(S.run)stop();else{if(S.T[S.t].ms<=0||ukonczone(S.t,S.r)||S.msg?.odp)return;S.ekran='gra';S.run=true;S.msg=null;last=performance.now();dzwiek('start')}zapisz();render()}
-function druzyna(t){anulujNext();stop(true);S.t=t;if(S.ekran!=='zasady')S.ekran='gra';S.msg=null;draft='';peek=false;zapisz();render()}
+function startStop(){if(!S)return;if(S.run)stop();else{if(S.T[S.t].ms<=0||ukonczone(S.t,S.r)||S.msg?.odp)return;S.ekran='gra';S.run=true;S.czeka=false;S.msg=null;last=performance.now();dzwiek('start')}zapisz();render()}
+function druzyna(t){anulujNext();stop(true);S.t=t;S.czeka=true;if(S.ekran!=='zasady')S.ekran='gra';S.msg=null;draft='';peek=false;zapisz();render()}
 function runda(r){anulujNext();stop(true);S.r=r;S.ekran='zasady';S.msg=null;draft='';peek=false;if(r===3&&!S.bonus){S.bonus=true;S.T.forEach(x=>x.ms+=6e4);S.msg={typ:'info',txt:'Prezent pod choinkę: +1 minuta dla każdej drużyny!'}}zapisz();render()}
-function ekran(e){anulujNext();stop(true);S.ekran=e;S.msg=null;nieAuto();if(e==='final'){S.kon=true;dzwiek('wielka');zaplanuj(CZAS_WYGRANEJ,()=>{if(S?.ekran==='final'){dzwiek('punkty');ekran('wyniki')}})}zapisz();render()}
+function ekran(e){anulujNext();stop(true);S.ekran=e;S.msg=null;if(e==='gra')S.czeka=nietkniete(S.t,S.r);nieAuto();if(e==='final'){S.kon=true;dzwiek('wielka');zaplanuj(CZAS_WYGRANEJ,()=>{if(S?.ekran==='final'){dzwiek('punkty');ekran('wyniki')}})}zapisz();render()}
 function anulujNext(){if(nextT){clearTimeout(nextT);nextT=null;dalej()}}
 // Kalambury: pominięte hasło niczego nie zalicza, drużyna dostaje nowe i gra dalej, aż zgadnie
 function noweHaslo(){const p=P(),st=p.it[p.i].h;(p.skip??=[]).push(st);const u=new Set([...S.T.flatMap(x=>[...(x.r[4]?.it||[]).map(q=>q.h),...(x.r[4]?.skip||[])])]),z=f=>PULA[4].filter(f).flatMap(a=>a.s.split('|')).filter(h=>!u.has(h));let l=z(a=>p.kat?a.k===p.kat:a.p===S.poz);if(!l.length)l=z(a=>a.p===S.poz);if(!l.length)l=z(()=>true);if(!l.length)l=PULA[4].flatMap(a=>a.s.split('|')).filter(h=>h!==st);p.it[p.i]={h:tas(l)[0]};S.msg=null;draft='';last=performance.now()}
@@ -121,6 +123,7 @@ function render(){if(!S){setup();return}if(!$('#lewa'))rama();
  <input id="odp" ${S.r<2?'hidden':''} autocomplete="off" spellcheck="false" placeholder="${S.run?'Wpisz, co mówią, i wciśnij Enter':'Najpierw włącz czas'}" ${kon?'disabled':''}>
  ${S.r===0&&!kon?`<div class="ocena"><button id="tak" ${obrazTrwa()&&!nextT?'':'disabled'}>Zgadli<kbd>F4</kbd></button><button id="niee" ${obrazTrwa()&&!nextT?'':'disabled'}>Nie zgadli, −${S.kara} s<kbd>F8</kbd></button></div>`:''}
  <div class="akcje"><button class="b stopstart ${S.run?'stoi':''}" id="ss">${S.run?'Zatrzymaj czas':'Włącz czas'}<kbd>F2</kbd></button><button class="b dobrze" id="dob" ${S.r<2?'hidden':''}>Zalicz<kbd>F4</kbd></button><button class="b" id="pas" ${S.r<2?'hidden':''}>${S.r===4?'Nowe hasło':'Pas'}, −${S.kara} s<kbd>F8</kbd></button><button class="b cichy" id="cof">Cofnij ostatnie</button></div>
+ ${oczekuje()?`<p class="co">Na telewizorze: „Teraz gra ${esc(S.T[S.t].n)}”. Zadanie pokaże się, gdy włączysz czas.</p>`:''}
  <p class="pom">${S.r===0?'Zielony zalicza hasło, czerwony odejmuje 10 sekund. Po obu gra pokazuje odpowiedź i sama przechodzi do następnego obrazu.':S.r===1?(S.run?'<b>Wciskaj litery na klawiaturze.</b> Litera: zaliczona. Shift + litera: nieudana, −10 sekund. Backspace: cofnij ostatnią.':'Wybierz kategorię, włącz czas (F2), a potem wciskaj na klawiaturze litery, które usłyszysz.'):S.r===2?'Klikaj słowa z listy poniżej albo pisz: lista sama się zawęża, a Enter zalicza. Drugie kliknięcie cofa.':'Enter sprawdza odpowiedź. „Zalicz” uznaje ją nawet wtedy, gdy gra się nie zgadza.'}</p>${S.r===2&&!kon?'<div class="nagsl"><h3 id="ileslow"></h3><button class="b cichy" id="cale"></button></div><div id="slowa"></div>':''}`;
  if($('#kateg')){$('#kateg').ontoggle=e=>{if(e.target.isConnected)katOtw=e.target.open};app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>zmienKat(b.dataset.k));if($('#wlasna'))$('#wlasna').onsubmit=e=>{e.preventDefault();const x=$('#wlasna input').value.trim();if(x)zmienKat(x)}}
  if($('#slowa')){rysujSlowa();$('#slowa').scrollTop=przew;$('#slowa').onscroll=()=>{przew=$('#slowa').scrollTop};$('#slowa').onclick=e=>{const w=e.target.dataset.w;if(w)slowo(w)};$('#cale').onclick=()=>{cale=!cale;przew=0;rysujSlowa();$('#slowa').scrollTop=0}}
