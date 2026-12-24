@@ -1,6 +1,7 @@
 function widok(){return{ekran:'menu'}}function klawisz(){return false}
-app.innerHTML=pasek()+`<div class="menu"><section><h1>Wieczór teleturniejów</h1><p>Ty prowadzisz z laptopa, rodzina patrzy na telewizor. Otwórz okno na telewizor raz, a potem przełączaj gry u góry.</p>${ekranTV}</section><div class="karty">
-<a href="para.html" class="kp"><h2>Para vs para</h2><p>5 rund na czas: obrazy, alfabet, słowa, zdania i kalambury. Od 2 do 4 drużyn.</p><b>Zagraj</b></a>
-<a href="familiada.html" class="kf"><h2>Familiada</h2><p>Pojedynek, trzy błędy, przejęcie i finał. Dwie drużyny.</p><b>Zagraj</b></a>
-<a href="5sekund.html" class="ks"><h2>5 sekund</h2><p>Wymień trzy rzeczy, zanim minie czas. Od 2 do 8 graczy.</p><b>Zagraj</b></a></div>
-<ol class="jak"><li>Podłącz telewizor kablem HDMI i wciśnij Windows + P, a potem „Rozszerz”.</li><li>Kliknij „Otwórz okno na telewizor” i przeciągnij to okno na telewizor.</li><li>Kliknij w nim „pełny ekran” i wybierz grę.</li></ol></div>`;podepnijPasek();$('#tv').onclick=otworzTV;wyslij();
+app.innerHTML=pasek()+`<div class="hero"><div class="hin"><h1>Wieczór<br>teleturniejów</h1><p>Trzy gry na telewizor. Ty prowadzisz, rodzina gra telefonami.</p><a class="dolacz" href="gracz.html">Dołącz do gry telefonem</a></div></div>
+<div class="menu"><div class="karty">
+<a href="para.html" class="kp"><div class="szt" aria-hidden="true">${[...'QUIZ'].map(c=>`<i>${c}</i>`).join('')}</div><h2>Para vs para</h2><p>Pięć rund na czas: obrazy, alfabet, słowa, zdania i kalambury.</p><small>2–4 drużyny, około 40 minut</small></a>
+<a href="familiada.html" class="kf"><div class="szt" aria-hidden="true"><span>1 KARP<b>42</b></span><span>2 BARSZCZ<b>31</b></span><span>3 ........<b>--</b></span></div><h2>Familiada</h2><p>Pojedynek na przyciski, trzy błędy, przejęcie i wielki finał.</p><small>2 drużyny, około 30 minut</small></a>
+<a href="5sekund.html" class="ks"><div class="szt" aria-hidden="true">5</div><h2>5 sekund</h2><p>Wymień trzy rzeczy, zanim minie czas. Proste? Tylko z pozoru.</p><small>2–8 graczy, około 20 minut</small></a></div>
+<section class="mpan"><h2>Telewizor</h2>${ekranTV}</section><section class="mpan"><h2>Uczestnicy</h2><p>Zaproś rodzinę linkiem albo pokaż kod QR. Telefony działają we wszystkich grach.</p><div id="wgrze"></div><button class="b glowny" data-okno="U">Zaproś uczestników</button></section></div>`;podepnijPasek();$('#tv').onclick=otworzTV;wyslij();

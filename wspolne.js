@@ -4,6 +4,8 @@ const RUNDY=[
  {n:'Słowo ze słowa',o:'Z liter długiego słowa ułóżcie {n} nowych słów.',ile:6,z:['Na przykład ze słowa KOMPUTER: krem, port, tempo.','Litery mogą być w dowolnej kolejności, każda tyle razy, ile jest w słowie.','Liczą się tylko litery ze słowa. Nie ma w nim Ń? Słowo z Ń się nie zalicza.','Nie macie pomysłu? Pas kosztuje 10 sekund.']},
  {n:'Zdanie na zmianę',o:'Opiszcie hasło jednym zdaniem, mówiąc na zmianę po jednym słowie.',ile:5,z:['Na przykład „pies”: To – zwierzę – które – głośno – szczeka.','Prowadzący siedzi tyłem do telewizora i zgaduje hasło.','Nie wolno powiedzieć hasła ani słowa bardzo podobnego.','Macie 5 haseł. Pas kosztuje 10 sekund.']},
  {n:'Kalambury',o:'Jedna osoba pokazuje hasło bez słów, druga zgaduje.',ile:4,z:['Pokazujący podchodzi do prowadzącego i czyta hasło po cichu.','Nie wolno mówić ani wydawać dźwięków.','Po każdym haśle zamieniacie się rolami.','Macie 4 hasła. Pas kosztuje 10 sekund.']}];
+const POLECENIA=['Powiedzcie, co jest na obrazie','Jedno słowo na każdą literę','Ułóżcie słowa z tych liter','Opisujcie na zmianę, po jednym słowie','Pokazuj bez słów, reszta zgaduje'];
+const dopasuj=(sel,min=14)=>document.querySelectorAll(sel).forEach(e=>{e.style.fontSize='';let f=parseFloat(getComputedStyle(e).fontSize);for(let i=0;i<40&&f>min&&e.scrollWidth>e.clientWidth+1;i++){f*=.94;e.style.fontSize=f+'px'}});
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>String(s).toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const mmss=ms=>{const c=Math.max(0,Math.ceil(ms/10)),d=n=>String(n).padStart(2,'0');return Math.floor(c/6000)+':'+d(Math.floor(c/100)%60)+','+d(c%100)};

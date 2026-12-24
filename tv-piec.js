@@ -8,5 +8,5 @@ GRY.piec={start(s){s.innerHTML='<div class="ptlo"></div><div class="psc"></div>'
  else if(v.ekran==='koniec'){const m=Math.max(...g.map(x=>x.p)),w=g.filter(x=>x.p===m);h=`<div class="pkon"><p>${w.length>1?'Remis!':'Wygrywa'}</p><h1>${w.map(x=>esc(x.n)).join(' i ')}</h1></div>${pas}`}
  else{const z=v.f==='gotowi'?`<p>Teraz</p><h1>${esc(g[v.kto].n)}</h1>`:`<p>${v.f==='dobrze'?'Punkt: '+esc(g[v.ost??v.kto].n):v.f==='zle'?'Przejmuje następny gracz':v.f==='czas'?'Koniec czasu!':esc(g[v.kto].n)+', wymień trzy'}</p><h1 class="${v.h.length>38?'mn':''}">${esc(v.h)}</h1>`;
   h=`<div class="pgl"><div class="pzeg"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="88"/><circle class="luk" cx="100" cy="100" r="88" pathLength="100"/></svg><strong class="${leci?'pum':''}">${leci?s:v.f==='czas'?0:v.f==='dobrze'?'✓':v.f==='zle'?'✕':5}</strong></div><div class="pha">${z}<div class="ptr">${[0,1,2].map(i=>`<i class="${i<v.tr?'on':''}">${i<v.tr?'✓':i+1}</i>`).join('')}</div></div></div>${pas}`}
- q('.psc').innerHTML=h}
+ q('.psc').innerHTML=h;dopasuj('.pha h1,.pkon h1')}
  const l=q('.luk');if(l)l.style.strokeDashoffset=100-(leci?v.ms/50:v.f==='czas'?0:100)}}}
