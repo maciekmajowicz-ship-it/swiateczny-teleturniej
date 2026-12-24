@@ -16,7 +16,7 @@ function losuj(t,r,poz,kat){const u=zajete(r,t),n=S.ile[r],st=S.T[t].r[r],i=st?.
 const nietkniete=(t,r)=>{const p=S.T[t].r[r];return !p.i&&!p.w.some(Boolean)};
 function zmienKat(k){if(S.run||nextT||ukonczone(S.t,S.r))return;if((S.r===1||S.r===2)&&!nietkniete(S.t,S.r)&&!confirm('Ta drużyna już zaczęła. Zmienić i zacząć tę rundę od nowa?'))return;S.T[S.t].r[S.r]=losuj(S.t,S.r,S.poz,k);S.msg=null;draft='';peek=false;zapisz();render()}
 function zmienPoziom(p){if(S.run||nextT)return;S.poz=p;const n=ILE(p);for(let r=0;r<5;r++){if(S.T.every((_,t)=>nietkniete(t,r)))S.ile[r]=n[r];S.T.forEach((_,t)=>{if(nietkniete(t,r)){S.T[t].r[r]=undefined}});S.T.forEach((x,t)=>{if(!x.r[r])x.r[r]=losuj(t,r,p)})}S.msg=null;zapisz();render()}
-function nowa(nazwy,min,poz){nieAuto();S={max:min*6e4,kara:10,poz,ile:ILE(poz),T:nazwy.map(n=>({n,ms:min*6e4,r:[]})),r:0,t:0,run:false,ekran:'tytul',msg:null,bonus:false};
+function nowa(nazwy,min,poz){nieAuto();S={tryb:TRYB,max:min*6e4,kara:10,poz,ile:ILE(poz),T:nazwy.map(n=>({n,ms:min*6e4,r:[]})),r:0,t:0,run:false,ekran:'tytul',msg:null,bonus:false};
  for(let r=0;r<5;r++)S.T.forEach((x,t)=>{x.r[r]=losuj(t,r,poz)});dzwiek('wejscie');zapisz();render()}
 const zapisz=()=>zachowaj(KEY,S);
 const P=()=>S.T[S.t].r[S.r],ukonczone=(t,r)=>S.T[t].r[r].i>=S.ile[r];
@@ -85,7 +85,7 @@ setInterval(()=>{if(!S||!S.run)return;const n=performance.now(),d=n-last;last=n;
  if(T.ms<=0){T.ms=0;S.run=false;S.msg={typ:'czas',txt:'Koniec czasu!'};dzwiek('koniec');zapisz();render();return}
  document.querySelectorAll('.zeg').forEach((e,i)=>e.textContent=mmss(S.T[i].ms));wyslij()},33);
 function setup(){const z=wczytaj(KEY),u=wczytaj('para-ust')||{ile:2,n:NAZWY,min:10,poz:1};
- const rys=()=>{app.innerHTML=pasek()+opisGry()+`<form class="setup"><h2>Ustawienia gry</h2>
+ const rys=()=>{app.innerHTML=pasek()+opisGry()+`<form class="setup"><h2>Ustawienia gry</h2>${wyborTrybu()}
  <h3>Ile drużyn</h3>${zakladki('ile',[[2,'2 drużyny'],[3,'3 drużyny'],[4,'4 drużyny']],u.ile)}<div class="nazwy">${[...Array(u.ile)].map((_,i)=>`<label class="k${i}">Drużyna ${i+1}<input data-n="${i}" maxlength="18" value="${esc(u.n[i])}"></label>`).join('')}</div>
  <h3>Poziom</h3>${zakladki('poz',[[1,'Łatwy'],[2,'Średni'],[3,'Trudny']],u.poz)}
  <label>Czas dla każdej drużyny na cały teleturniej (minuty)<input id="min" type="number" min="1" max="90" step="1" value="${u.min}" required></label><div class="rz">${[7,10,12,15,20].map(m=>`<button type="button" class="b" data-m="${m}">${m} min</button>`).join('')}</div>
@@ -94,7 +94,7 @@ function setup(){const z=wczytaj(KEY),u=wczytaj('para-ust')||{ile:2,n:NAZWY,min:
  $('form').onsubmit=e=>{e.preventDefault();czytaj();zachowaj('para-ust',u);nowa(u.n.slice(0,u.ile).map((x,i)=>x.trim()||NAZWY[i]),u.min,u.poz)};
  app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>$('#min').value=b.dataset.m);
  app.querySelectorAll('[data-ile]').forEach(b=>b.onclick=()=>{czytaj();u.ile=+b.dataset.ile;rys()});app.querySelectorAll('[data-poz]').forEach(b=>b.onclick=()=>{czytaj();u.poz=+b.dataset.poz;rys()});
- if(z)$('#wzn').onclick=()=>{S=z;S.run=false;if(S.msg?.odp)dalej();render()}};rys()}
+ if(z)$('#wzn').onclick=()=>{S=z;if(z.tryb&&z.tryb!==TRYB)ustawTryb(z.tryb);S.run=false;if(S.msg?.odp)dalej();render()}};rys()}
 function rama(){app.innerHTML=pasek()+`<header><div id="druz"></div></header><main><section id="lewa"></section><aside>${ekranTV}
  ${uczTu}<h3>Runda</h3><div id="rundy"></div><h3>Poziom rund, które się nie zaczęły</h3><div id="poziomy"></div><h3>Na telewizorze pokaż</h3><div class="rz"><button class="b" data-e="tytul">Tytuł</button><button class="b" data-e="zasady">Zasady</button><button class="b" data-e="gra">Grę</button><button class="b" data-e="wyniki">Wyniki</button><button class="b" data-e="final">Zwycięzcę</button></div>
  <button class="b cichy" id="nowa">Zakończ i zacznij nową grę</button></aside></main>`;podepnijPasek();
