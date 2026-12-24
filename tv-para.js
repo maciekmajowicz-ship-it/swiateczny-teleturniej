@@ -15,7 +15,7 @@ function tresc(){const R=RUNDY[v.r];
  if(v.r===1)return g+`<h1 class="kat">${esc(v.kat)}</h1><div class="litery">${v.lit.map((x,i)=>`<div class="${x.w?(x.w.ok?'ok':'pas'):''}"><b>${x.l}</b><span>${esc(x.w?.t)}</span></div>`).join('')}</div>`;
  if(v.r===2)return g+`<div class="dlugie">${[...v.s].map(c=>`<b>${c}</b>`).join('')}</div><div class="slowa ${v.ile>6?'duzo':''}">${[...Array(v.ile)].map((_,i)=>`<div class="${v.w[i]?(v.w[i].ok?'ok':'pas'):''}">${esc(v.w[i]?.t)}</div>`).join('')}</div>`;
  if(v.r===3)return g+`<div class="srodek"><h1 class="haslo">${v.h?esc(v.h):'Przygotujcie się'}</h1></div>`;
- return g+`<div class="srodek"><p>${v.msg?.odp?'Hasło':'Tyle słów ma hasło'}</p><h1 class="haslo">${v.msg?.odp?esc(v.msg.odp):v.slow===1?'1 słowo':v.slow+(v.slow<5?' słowa':' słów')}</h1></div>`}
+ return g+`<div class="srodek"><p>${v.msg?.nowe?'Pominięte. Zaraz nowe hasło!':v.msg?.odp?'Hasło':'Tyle słów ma hasło'}</p><h1 class="haslo">${v.msg?.odp?esc(v.msg.odp):v.slow===1?'1 słowo':v.slow+(v.slow<5?' słowa':' słów')}</h1></div>`}
 function rysujPara(){q('#scena').classList.toggle('wiele',(v.T?.length||0)>2);const k=JSON.stringify([v.ekran,v.r,v.t,v.i,v.koniec,v.msg?.typ==='czas',v.msg?.odp,v.img,v.lit,v.w,v.h,v.T?.map(x=>x.n),v.ekran==='wyniki'||v.ekran==='final'?v.T.map(x=>mmss(x.ms)):0]);
  if(k!==klucz){klucz=k;q('#sc').innerHTML=tresc();dopasuj('#sc h1,#sc .litery span,#sc .slowa div,#sc .wyn b')}
  if(v.odk)document.querySelectorAll('.siatka i').forEach(e=>e.classList.toggle('odk',v.odk.includes(+e.dataset.k)));
