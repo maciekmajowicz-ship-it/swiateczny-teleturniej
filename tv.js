@@ -27,7 +27,7 @@ function rysuj(){const k=JSON.stringify([v.ekran,v.r,v.t,v.i,v.koniec,v.msg?.typ
  const m=v.msg,gra=v.ekran==='gra'&&v.r!==1&&!v.koniec&&m?.typ!=='czas';
  const typ=m?.typ==='ok'?'ok':m?.typ==='zle'?'zle':m?.typ==='pas'?'pas':'';const txt=typ==='pas'?m.odp:typ==='ok'?(m.odp||m.txt):typ?m.txt:v.draft;
  const dh=v.T.map((x,i)=>`<div class="dr d${i} ${v.t===i?'akt':''} ${x.ms<=30000?'malo':''}"><b>${esc(x.n)}</b><span class="zegar"></span><small>${v.t===i&&v.ekran==='gra'?(v.run?'gra':'czas stoi'):''}</small></div>`);
- const h=dh[0]+`<div class="odp ${typ}" ${gra?'':'style="visibility:hidden"'}>${txt?esc(txt):'<em>Wasza odpowiedź</em>'}</div>`+dh[1];
+ const h=dh[0]+`<div class="odp ${typ}" ${gra&&(v.r||typ)?'':'style="visibility:hidden"'}>${txt?esc(txt):'<em>Wasza odpowiedź</em>'}</div>`+dh[1];
  if(q('#dol').dataset.h!==h){q('#dol').dataset.h=h;q('#dol').innerHTML=h}
  document.querySelectorAll('#dol .zegar').forEach((e,i)=>e.textContent=mmss(v.T[i].ms));
  const cz=v.T[v.t].ms/v.max*N;document.querySelectorAll('#lampki i').forEach((e,i)=>e.classList.toggle('zg',i>=cz))}

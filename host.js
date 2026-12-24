@@ -36,10 +36,11 @@ function ekran(e){anulujNext();stop(true);S.ekran=e;S.msg=null;if(e==='final')dz
 function anulujNext(){if(nextT){clearTimeout(nextT);nextT=null;dalej()}}
 function dalej(){const p=P();p.i++;p.odk=1;S.msg=null;draft='';peek=false;if(ukonczone(S.t,S.r))stop(true);last=performance.now()}
 function zakoncz(ok,txt,odp){ // rundy z jednym hasłem: pokaż odpowiedź, zegar w tym czasie stoi
- const p=P();p.w.push({ok});S.msg={typ:ok?'ok':'pas',txt,odp};dzwiek(ok?'ok':'zle');zapisz();render();
- nextT=setTimeout(()=>{nextT=null;dalej();zapisz();render()},2600)}
+ const p=P();p.w.push({ok});S.msg={typ:ok?'ok':'pas',txt,odp};dzwiek(ok?'ok':'zle');
+ nextT=setTimeout(()=>{nextT=null;dalej();zapisz();render()},2600);zapisz();render()}
 function zle(txt){S.msg={typ:'zle',txt,id:Math.random()};dzwiek('zle');draft='';render()}
-function sprawdz(sila){if(S.ekran!=='gra'||nextT||ukonczone(S.t,S.r)||(!S.run&&!sila))return;const p=P(),x=draft.trim(),it=p.it?.[p.i];
+const obrazTrwa=()=>S.run||P().odk>1;
+function sprawdz(sila){if(S.r===0&&!obrazTrwa())return;if(S.ekran!=='gra'||nextT||ukonczone(S.t,S.r)||(!S.run&&!sila))return;const p=P(),x=draft.trim(),it=p.it?.[p.i];
  if(S.r===0||S.r>=3){if(sila||pasuje(x,[it.h,...(it.ok||[])]))zakoncz(true,x||it.h,it.h);else if(x)zle(x);return}
  if(!x||S.r===1)return;
  {if(p.w.some(w=>norm(w.t)===norm(x))||norm(x)===norm(p.s))return zle(x);if(!sila&&!zLiter(x,p.s))return zle(x);p.w.push({t:x,ok:true})}
@@ -47,7 +48,7 @@ function sprawdz(sila){if(S.ekran!=='gra'||nextT||ukonczone(S.t,S.r)||(!S.run&&!
 function cofnijLitere(n){const p=P();if(p.w[n]&&!p.w[n].ok)S.T[S.t].ms+=p.w[n].k;p.w[n]=null}
 function litera(n,ok=true){const p=P();if(S.r!==1||S.ekran!=='gra')return;if(p.w[n])cofnijLitere(n);else{if(!S.run)return;if(ok)p.w[n]={t:'',ok};else{const T=S.T[S.t],k=Math.min(T.ms,S.kara*1000);T.ms-=k;p.w[n]={t:p.it[n].p.split(',')[0],ok,k}}p.ost=n;dzwiek(ok?'ok':'zle')}poLiterze()}
 function poLiterze(){const p=P();p.i=p.w.filter(Boolean).length;S.msg=null;if(ukonczone(S.t,S.r))stop(true);zapisz();render()}
-function pas(){if(S.ekran!=='gra'||nextT||!S.run||S.r===1||ukonczone(S.t,S.r))return;const T=S.T[S.t],p=P();T.ms=Math.max(0,T.ms-S.kara*1000);
+function pas(){if(S.ekran!=='gra'||nextT||(S.r===0?!obrazTrwa():!S.run)||S.r===1||ukonczone(S.t,S.r))return;const T=S.T[S.t],p=P();T.ms=Math.max(0,T.ms-S.kara*1000);
  if(S.r===2){const h=p.p.find(w=>!p.w.some(q=>norm(q.t)===norm(w)));p.w.push({t:h||'pas',ok:false});dzwiek('zle');dalej()}
  else return zakoncz(false,'Pas',p.it[p.i].h);
  zapisz();render()}
@@ -95,10 +96,11 @@ function render(){if(!S){setup();return}if(!$('#lewa'))rama();
  if(S.r===4)zad=`<small>Pokaż to hasło tylko osobie, która będzie je odgrywać</small><p class="tajne">${esc(it.h)}</p>`}
  $('#lewa').innerHTML=`<div class="nag"><h2>${R.n}</h2><span>${Math.min(p.i+(kon||S.r===1?0:1),R.ile)} z ${R.ile}</span></div><div class="zad">${zad}</div>
  ${S.msg?`<p class="kom ${S.msg.typ}">${({ok:'Dobrze: ',zle:'Nie zgadza się: ',pas:'Pas. ',czas:'',info:''})[S.msg.typ]}${esc(S.msg.typ==='pas'?S.msg.odp:S.msg.txt)}</p>`:'<p class="kom"></p>'}
- <input id="odp" ${S.r===1?'hidden':''} autocomplete="off" spellcheck="false" placeholder="${S.run?'Wpisz, co mówią, i wciśnij Enter':'Najpierw włącz czas'}" ${kon?'disabled':''}>
- <div class="akcje"><button class="b stopstart ${S.run?'stoi':''}" id="ss">${S.run?'Zatrzymaj czas':'Włącz czas'}<kbd>F2</kbd></button><button class="b dobrze" id="dob" ${S.r===1?'hidden':''}>Zalicz<kbd>F4</kbd></button><button class="b" id="pas" ${S.r===1?'hidden':''}>Pas, −${S.kara} s<kbd>F8</kbd></button><button class="b cichy" id="cof">Cofnij ostatnie</button></div>
- <p class="pom">${S.r===1?(S.run?'Słuchaj i klikaj literę, na którą padło słowo (albo wciśnij ją na klawiaturze). „Nieudane” odejmuje 10 sekund (na klawiaturze Shift + litera).':'Włącz czas, a potem klikaj litery, które usłyszysz.'):'Enter sprawdza odpowiedź. „Zalicz” uznaje ją nawet wtedy, gdy gra się nie zgadza.'}</p>`;
- const o=$('#odp');o.value=draft;if(!kon&&S.r!==1)o.focus();app.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>litera(+b.dataset.l));app.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>litera(+b.dataset.x,false));o.oninput=()=>{draft=o.value;if(S.msg&&!S.msg.odp&&draft){S.msg=null;$('.kom').textContent='';$('.kom').className='kom'}wyslij()};o.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();sprawdz(false)}};
+ <input id="odp" ${S.r<2?'hidden':''} autocomplete="off" spellcheck="false" placeholder="${S.run?'Wpisz, co mówią, i wciśnij Enter':'Najpierw włącz czas'}" ${kon?'disabled':''}>
+ ${S.r===0&&!kon?`<div class="ocena"><button id="tak" ${obrazTrwa()&&!nextT?'':'disabled'}>Zgadli<kbd>F4</kbd></button><button id="niee" ${obrazTrwa()&&!nextT?'':'disabled'}>Nie zgadli, −${S.kara} s<kbd>F8</kbd></button></div>`:''}
+ <div class="akcje"><button class="b stopstart ${S.run?'stoi':''}" id="ss">${S.run?'Zatrzymaj czas':'Włącz czas'}<kbd>F2</kbd></button><button class="b dobrze" id="dob" ${S.r<2?'hidden':''}>Zalicz<kbd>F4</kbd></button><button class="b" id="pas" ${S.r<2?'hidden':''}>Pas, −${S.kara} s<kbd>F8</kbd></button><button class="b cichy" id="cof">Cofnij ostatnie</button></div>
+ <p class="pom">${S.r===0?'Zielony zalicza hasło, czerwony odejmuje 10 sekund. Po obu gra pokazuje odpowiedź i sama przechodzi do następnego obrazu.':S.r===1?(S.run?'Słuchaj i klikaj literę, na którą padło słowo (albo wciśnij ją na klawiaturze). „Nieudane” odejmuje 10 sekund (na klawiaturze Shift + litera).':'Włącz czas, a potem klikaj litery, które usłyszysz.'):'Enter sprawdza odpowiedź. „Zalicz” uznaje ją nawet wtedy, gdy gra się nie zgadza.'}</p>`;
+ const o=$('#odp');o.value=draft;if(!kon&&S.r>1)o.focus();if($('#tak')){$('#tak').onclick=()=>sprawdz(true);$('#niee').onclick=pas}app.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>litera(+b.dataset.l));app.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>litera(+b.dataset.x,false));o.oninput=()=>{draft=o.value;if(S.msg&&!S.msg.odp&&draft){S.msg=null;$('.kom').textContent='';$('.kom').className='kom'}wyslij()};o.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();sprawdz(false)}};
  $('#ss').onclick=startStop;$('#dob').onclick=()=>sprawdz(true);$('#pas').onclick=pas;$('#cof').onclick=cofnij;
  if($('#peek'))$('#peek').onclick=()=>{peek=!peek;render()};
  if($('#nast'))$('#nast').onclick=()=>{const o=1-S.t;if(!ukonczone(o,S.r))druzyna(o);else if(S.r<4)runda(S.r+1);else ekran('final')};
