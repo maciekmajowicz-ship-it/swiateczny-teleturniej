@@ -23,7 +23,7 @@ const ALFABET = [
 const SLOWA = [
  {s:'KOLĘDOWANIE',p:['kolano','woda','lew','lina','kino','okno','kolęda','wino','lody','lato','koło','dno','kawa','kolano','noc','wiadro','lek','dom','kleik','indeks','idea','wanna','nowe','wilk','akwen','kolej','kwiat','olej']},
  {s:'BOŻONARODZENIE',p:['żona','noże','narodzenie','obóz','dzban','brzeg','broda','brzoza','zebra','noże','róża','rano','rana','zero','bardzo','boże','zadanie','rodzina','bar','dno','nora','dzień','barani','ziarno','ozdoba','radio','bez']},
- {s:'PIERNICZKOWY',p:['piernik','koc','krzew','piwo','wino','kino','pies','ryk','koń','nic','wieprz','kropi','piec','nerki','rower','cenik','pion','ikona','cynk','piec','krew','zero','kier','noc','owce','promyk']},
+ {s:'PIERNICZKOWY',p:['piernik','koc','krzew','piwo','wino','kino','pies','ryk','koń','nic','wieprz','kropi','piec','nerki','rower','pion','ikona','cynk','piec','krew','zero','kier','noc','owce','promyk']},
  {s:'CZEKOLADOWNIK',p:['czekolada','kolano','czek','okno','woda','kino','wino','lew','koc','kawa','oko','lina','wilk','nic','noc','lodowiec','wdowiec','cena','cień','kwiat','zdanie','lek','klan','niedola','ulica','owca','dzwon','walec']},
 ];
 const ZDANIA = ['Choinka','Karp','Babcia','Prezent','Bałwan','Kominek','Kolęda','Pierogi','Rosół','Kot','Wakacje','Telewizor','Listonosz','Śnieg','Dentysta','Wesele','Rower','Parasol','Kościół','Kawa'];

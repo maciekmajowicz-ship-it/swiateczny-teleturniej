@@ -8,7 +8,7 @@ const snieg=[...Array(40)].map(()=>`<i style="left:${Math.random()*100}%;--s:${6
 function tresc(){const R=RUNDY[v.r];
  if(v.ekran==='czekaj')return'<div class="srodek"><h1>Świąteczny teleturniej</h1><p>Zaraz zaczynamy</p></div>';
  if(v.ekran==='tytul')return`<div class="srodek"><h1>Świąteczny teleturniej</h1><p class="vs"><b class="d0">${esc(v.T[0].n)}</b> kontra <b class="d1">${esc(v.T[1].n)}</b></p></div>`;
- if(v.ekran==='zasady')return`<div class="srodek"><h2>Runda ${v.r+1}</h2><h1>${R.n}</h1><p>${R.o}</p>${v.msg?`<p class="info">${esc(v.msg.txt)}</p>`:''}</div>`;
+ if(v.ekran==='zasady')return`<div class="srodek regul"><h2>Runda ${v.r+1}</h2><h1>${R.n}</h1><p>${R.o}</p>${R.z?`<ul class="zas">${R.z.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}${v.msg?`<p class="info">${esc(v.msg.txt)}</p>`:''}</div>`;
  if(v.ekran==='wyniki'||v.ekran==='final'){const [a,b]=v.T,w=a.ms===b.ms?-1:a.ms>b.ms?0:1;
   if(v.ekran==='final')return`<div class="srodek final"><h2>${w<0?'Remis!':'Wygrywa drużyna'}</h2><h1>${w<0?esc(a.n)+' i '+esc(b.n):esc(v.T[w].n)}</h1><p>${w<0?'Obie drużyny mają tyle samo czasu.':`Zostało im ${mmss(v.T[w].ms)}`}</p><p class="info">Wesołych Świąt!</p></div>`;
   return`<div class="srodek"><h1>Ile czasu zostało</h1><div class="wyn">${v.T.map((x,i)=>`<div class="d${i}"><b>${esc(x.n)}</b><span>${mmss(x.ms)}</span></div>`).join('')}</div></div>`}
