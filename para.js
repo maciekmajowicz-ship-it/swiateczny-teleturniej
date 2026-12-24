@@ -87,7 +87,7 @@ function setup(){const z=wczytaj(KEY),u=wczytaj('para-ust')||{ile:2,n:NAZWY,min:
  <h3>Ile drużyn</h3>${zakladki('ile',[[2,'2 drużyny'],[3,'3 drużyny'],[4,'4 drużyny']],u.ile)}<div class="nazwy">${[...Array(u.ile)].map((_,i)=>`<label class="k${i}">Drużyna ${i+1}<input data-n="${i}" maxlength="18" value="${esc(u.n[i])}"></label>`).join('')}</div>
  <h3>Poziom</h3>${zakladki('poz',[[1,'Łatwy'],[2,'Średni'],[3,'Trudny']],u.poz)}
  <label>Czas dla każdej drużyny na cały teleturniej (minuty)<input id="min" type="number" min="1" max="90" step="1" value="${u.min}" required></label><div class="rz">${[7,10,12,15,20].map(m=>`<button type="button" class="b" data-m="${m}">${m} min</button>`).join('')}</div>
- <button class="b glowny">Nowa gra</button>${z?'<button type="button" class="b" id="wzn">Wróć do przerwanej gry</button>':''}</form>`;podepnijPasek();
+ <section class="zapr">${uczTu}</section><button class="b glowny">Nowa gra</button>${z?'<button type="button" class="b" id="wzn">Wróć do przerwanej gry</button>':''}</form>`;podepnijPasek();
  const czytaj=()=>{app.querySelectorAll('[data-n]').forEach(e=>u.n[+e.dataset.n]=e.value);u.min=+$('#min').value||10};
  $('form').onsubmit=e=>{e.preventDefault();czytaj();zachowaj('para-ust',u);nowa(u.n.slice(0,u.ile).map((x,i)=>x.trim()||NAZWY[i]),u.min,u.poz)};
  app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>$('#min').value=b.dataset.m);
