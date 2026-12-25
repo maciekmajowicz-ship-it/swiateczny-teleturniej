@@ -21,9 +21,12 @@ const zapisz=()=>zachowaj(KEY,S);
 const P=()=>S.T[S.t].r[S.r],ukonczone=(t,r)=>S.T[t].r[r].i>=S.ile[r];
 const nastepna=()=>{for(let k=1;k<S.T.length;k++){const t=(S.t+k)%S.T.length;if(!ukonczone(t,S.r)&&S.T[t].ms>0)return t}return -1};
 const oczekuje=()=>S.ekran==='gra'&&(!!S.czeka||trzebaWybrac())&&!S.run&&!S.msg&&!ukonczone(S.t,S.r);
+let zTel=false;
+// Tego, co wpisuje prowadzący, gracze nie widzą: ani w trakcie pisania, ani po złej odpowiedzi
+const dlaGraczy=m=>m?.typ==='zle'&&!m.tel?{...m,txt:'',czemu:''}:m;
 function widok(){ // to, co idzie na telewizor: nigdy nie zawiera tajnych haseł
  if(!S)return{ekran:'czekaj'};
- const p=P(),v={ekran:S.ekran,r:S.r,t:S.t,run:S.run,max:S.max,T:S.T.map((x,i)=>({n:x.n,ms:x.ms,zrob:Math.min(x.r[S.r].i,S.ile[S.r])})),ile:S.ile[S.r],draft,msg:S.msg,i:p.i,koniec:ukonczone(S.t,S.r)};
+ const p=P(),v={ekran:S.ekran,r:S.r,t:S.t,run:S.run,max:S.max,T:S.T.map((x,i)=>({n:x.n,ms:x.ms,zrob:Math.min(x.r[S.r].i,S.ile[S.r])})),ile:S.ile[S.r],msg:dlaGraczy(S.msg),i:p.i,koniec:ukonczone(S.t,S.r)};
  if(oczekuje()){v.ekran='gotowi';if(S.r===4&&zDruzyny(S.t).length)v.pokaz={n:pokazuje()?.n||'',jest:!trzebaWybrac()};return v} // zadanie dopiero po włączeniu czasu
  if(S.ekran==='gra'){const it=p.it?.[p.i];
   if(S.r===0&&it){v.img=it.img;v.odk=S.msg?.odp?it.kol:(S.run||p.odk>1)?it.kol.slice(0,p.odk):[]}
@@ -51,7 +54,7 @@ function dalej(){if(S.msg?.nowe)return noweHaslo();const p=P();p.i++;p.odk=1;S.m
 function zakoncz(ok,txt,odp){ // rundy z jednym hasłem: pokaż odpowiedź, zegar w tym czasie stoi
  const p=P();p.w.push({ok});S.msg={typ:ok?'ok':'pas',txt,odp};dzwiek(ok?'ok':'zle');
  nextT=setTimeout(()=>{nextT=null;dalej();zapisz();render()},2600);zapisz();render()}
-function zle(txt,czemu=''){S.msg={typ:'zle',txt,czemu,id:Math.random()};dzwiek('zle');draft='';render()}
+function zle(txt,czemu=''){S.msg={typ:'zle',txt,czemu,tel:zTel,id:Math.random()};dzwiek('zle');draft='';render()}
 const obrazTrwa=()=>S.run||P().odk>1;
 function sprawdz(sila){if(S.r===0&&!obrazTrwa())return;if(S.ekran!=='gra'||nextT||ukonczone(S.t,S.r)||(!S.run&&!sila))return;const p=P(),x=draft.trim(),it=p.it?.[p.i];
  if(S.r===0||S.r>=3){if(sila||pasuje(x,[it.h,...(it.ok||[])]))zakoncz(true,x||it.h,it.h);else if(x)zle(x);return}
@@ -139,7 +142,7 @@ function trzebaWybrac(){if(S.r!==4||ukonczone(S.t,4)||!zDruzyny(S.t).length)retu
 function nowyPokazujacy(){if(trzebaWybrac()){stop(true);S.czeka=true}}
 function dlaGracza(p){const d=dr(p),it=P().it?.[P().i],o={moja:d===S.t,pisz:d===S.t&&S.run&&!nextT&&(S.r===0||S.r===2)};
  if(S.r===4&&S.ekran==='gra'&&it&&!S.msg?.odp&&!ukonczone(S.t,4)){const k=pokazuje();o.pok=k?.n||'';if(k?.id===p.id)o.tajne=it.h}return o}
-function odGracza(p,d){if(typeof d.odp!=='string'||!S||dr(p)!==S.t||!S.run||nextT||S.ekran!=='gra'||![0,2].includes(S.r))return;const h=draft;draft=d.odp.replace(/\s+/g,' ').trim().slice(0,40);if(!draft)return;sprawdz(false);if(!nextT)draft=h;render()}
+function odGracza(p,d){if(typeof d.odp!=='string'||!S||dr(p)!==S.t||!S.run||nextT||S.ekran!=='gra'||![0,2].includes(S.r))return;const h=draft;draft=d.odp.replace(/\s+/g,' ').trim().slice(0,40);if(!draft)return;zTel=true;try{sprawdz(false)}finally{zTel=false}if(!nextT)draft=h;render()}
 let uczK='';function poUczestnikach(){const k=polaczeni().map(p=>p.id+dr(p)).join();if(k!==uczK){uczK=k;if(S?.r===4&&$('#lewa')&&!S.run)render()}}
 function klawisz(k,shift){ // zwraca true, gdy klawisz coś zrobił
  if(!S)return false;const f={F2:startStop,F4:()=>sprawdz(true),F8:pas}[k];if(f){f();return true}

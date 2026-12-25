@@ -21,9 +21,9 @@ function rysujPara(){q('#scena').classList.toggle('wiele',(v.T?.length||0)>2);co
  if(v.odk)document.querySelectorAll('.siatka i').forEach(e=>e.classList.toggle('odk',v.odk.includes(+e.dataset.k)));
  if(!v.T){q('#dol').innerHTML='';return}
  const m=v.msg,gra=v.ekran==='gra'&&v.r!==1&&!v.koniec&&m?.typ!=='czas';
- const typ=m?.typ==='ok'?'ok':m?.typ==='zle'?'zle':m?.typ==='pas'?'pas':'';const txt=typ==='pas'?m.odp:typ==='ok'?(m.odp||m.txt):typ?m.txt:v.draft;
+ const typ=m?.typ==='ok'?'ok':m?.typ==='zle'?'zle':m?.typ==='pas'?'pas':'';const txt=typ==='pas'?m.odp:typ==='ok'?(m.odp||m.txt):typ?m.txt||'Niestety, nie!':'';
  const dh=v.T.map((x,i)=>`<div class="dr d${i} ${v.t===i?'akt':''} ${x.ms<=30000?'malo':''}"><b>${esc(x.n)}</b><span class="zegar"></span><small>${v.t===i&&v.ekran==='gra'?(v.run?'gra':'czas stoi'):''}</small></div>`);
- const od=`<div class="odp ${typ}" ${gra&&(v.r||typ)?'':'style="visibility:hidden"'}>${txt?esc(txt):'<em>Wasza odpowiedź</em>'}</div>`,h=v.T.length>2?od+`<div class="zeg4">${dh.join('')}</div>`:dh[0]+od+dh[1];
+ const od=`<div class="odp ${typ}" ${gra&&typ?'':'style="visibility:hidden"'}>${esc(txt)}</div>`,h=v.T.length>2?od+`<div class="zeg4">${dh.join('')}</div>`:dh[0]+od+dh[1];
  if(q('#dol').dataset.h!==h){q('#dol').dataset.h=h;q('#dol').innerHTML=h;dopasuj('.odp',30)}
  document.querySelectorAll('#dol .zegar').forEach((e,i)=>e.textContent=mmss(v.T[i].ms));
  const cz=v.T[v.t].ms/v.max*N;document.querySelectorAll('#lampki i').forEach((e,i)=>e.classList.toggle('zg',i>=cz))}
