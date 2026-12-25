@@ -7,11 +7,31 @@ GRY.menu={start(s){s.innerHTML='<div class="mtlo"></div><div class="mtyt"><h1>Wi
 function poczek(l){let e=q('#lobby');if(!l){e?.remove();return}if(!e){e=document.createElement('div');e.id='lobby';e.innerHTML='<div class="lqr"></div><div class="lpr"><h1>Dołącz do gry</h1><p>Zeskanuj aparatem albo wejdź na</p><p class="ladr"></p><p>i wpisz kod</p><strong></strong></div><div class="lkto"></div>';q('#app').append(e)}
  if(e.dataset.k!==l.kod){e.dataset.k=l.kod;const r=qrcode(0,'M');r.addData(l.link);r.make();e.querySelector('.lqr').innerHTML=r.createSvgTag({cellSize:4,margin:8,scalable:true});e.querySelector('strong').textContent=l.kod;e.querySelector('.ladr').textContent=l.adres}
  const s=JSON.stringify(l.g);if(e.dataset.g!==s){const by=new Set(JSON.parse(e.dataset.g||'[]').map(x=>x.n));e.dataset.g=s;e.querySelector('.lkto').innerHTML=l.g.length?l.g.map(x=>`<b class="d${x.d} ${by.has(x.n)?'':'nowy'}">${esc(x.n)}</b>`).join(''):'<p>Czekamy na pierwszą osobę</p>'}skala()}
-let zd=null,pelna=null;const przyjmij=d=>{poczek(d.lobby);zd=d.zdal?{gra:d.gra,v:d.v,t:performance.now()}:null;const g=GRY[d.gra]?d.gra:'menu';if(g!==teraz){teraz=g;klucz='';document.body.className='tv t-'+g;q('#scena').innerHTML='';GRY[g].start(q('#scena'))}v=d.v||{ekran:'czekaj'};GRY[g].rysuj();koniecGry(g)};
+// ——— przejścia między ekranami: zasłona wjeżdża, pod nią zmienia się ekran, potem zasłona odjeżdża ———
+const RUCH=!matchMedia('(prefers-reduced-motion:reduce)').matches,NAZWA={menu:'Wieczór teleturniejów',para:'Para vs para',familiada:'Familiada',piec:'5 sekund'};let ekranK='',czeka=null,kurT=[];
+const kluczEkranu=d=>{const x=d.v||{};return[d.gra,x.ekran,d.gra==='para'&&['zasady','gotowi','gra'].includes(x.ekran)?x.r:d.gra==='familiada'&&x.ekran==='gra'?x.runda:'',x.ekran==='gotowi'?x.t:''].join('|')};
+function jakie(d){const x=d.v||{},e=x.ekran,T=x.T?.[x.t];
+ if(e==='final'&&d.gra==='para'||e==='koniec')return['blask','Mamy zwycięzcę!'];
+ if(e==='wyniki')return['kurtyna','Tabela wyników'];
+ if(e==='zasady')return['pasy',d.gra==='para'?'Runda '+(x.r+1):'Zasady'];
+ if(e==='gotowi')return['ukos d'+x.t,T?.n||''];
+ if(e==='final')return['blask','Wielki finał!'];
+ if(e==='gra')return['ukos',d.gra==='familiada'?'Runda '+x.runda:'Gramy!'];
+ return['zaluzja',NAZWA[d.gra]||'']}
+function zaslona(d,podmien){const[typ,napis]=jakie(d);q('#przej')?.remove();kurT.forEach(clearTimeout);const e=document.createElement('div');e.id='przej';e.className='g-'+d.gra+' '+typ;e.setAttribute('aria-hidden','true');
+ e.innerHTML=`<div class="pt">${'<i></i>'.repeat({pasy:8,zaluzja:6,kurtyna:2,ukos:3,blask:1}[typ.split(' ')[0]])}</div><b>${esc(napis)}</b>`;app.append(e);const b=e.querySelector('b');for(let f=15;f>5&&b.scrollWidth>innerWidth*.9;f--)b.style.fontSize=f+'vmin';
+ kurT=[setTimeout(podmien,520),setTimeout(()=>e.classList.add('precz'),1150),setTimeout(()=>e.remove(),1850)]}
+let zd=null,pelna=null;const przyjmij=d=>{poczek(d.lobby);const k=kluczEkranu(d),st=ekranK;ekranK=k;if(czeka){czeka=d;return}
+ // czas już leci albo zadanie właśnie się odkrywa: wtedy bez zasłony
+ const zegar=d.v?.run||d.v?.fin?.run||d.v?.f==='leci'||st.split('|')[1]==='gotowi'&&d.v?.ekran==='gra';
+ if(RUCH&&st&&k!==st&&!zegar&&!q('#lobby')&&!document.hidden){czeka=d;zaslona(d,()=>{const x=czeka;czeka=null;zastosuj(x)})}else zastosuj(d)};
+const zastosuj=d=>{zd=d.zdal?{gra:d.gra,v:d.v,t:performance.now()}:null;const g=GRY[d.gra]?d.gra:'menu';if(g!==teraz){teraz=g;klucz='';document.body.className='tv t-'+g;q('#scena').innerHTML='';GRY[g].start(q('#scena'))}v=d.v||{ekran:'czekaj'};GRY[g].rysuj();koniecGry(g)};
 const MIEJSCA=['1.','2.','3.'];let bylKoniec=null;
 function koniecGry(g){const w=v.ekran===(g==='para'?'final':'koniec');if(w&&bylKoniec===false)konfetti(q('#scena'));if(!w)q('.konfetti')?.remove();bylKoniec=w;
  let e=q('#tabw');if(v.ekran!=='wyniki'||!v.tab){e?.remove();return}if(!e){e=document.createElement('div');e.id='tabw';q('#scena').append(e)}const s=JSON.stringify(v.tab);if(e.dataset.s===s)return;e.dataset.s=s;const t=v.tab,b=t.w[0]?.m;
- e.innerHTML=`<h1>${esc(t.tyt)}</h1><table class="ile${t.w.length}"><thead><tr><th></th><th></th>${t.kol.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${t.w.map((x,i)=>`<tr class="${x.m===1?'pierwszy':''}" style="--k:${x.k};--i:${t.w.length-i}"><td>${x.m}</td><td>${esc(x.n)}</td>${x.c.map(y=>`<td>${esc(y)}</td>`).join('')}</tr>`).join('')}</tbody></table>${t.dop?`<p>${esc(t.dop)}</p>`:''}`}
+ e.innerHTML=`<h1>${esc(t.tyt)}</h1><table class="ile${t.w.length}"><thead><tr><th></th><th></th>${t.kol.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${t.w.map((x,i)=>`<tr class="${x.m===1?'lider':''}" style="--k:${x.k};--i:${t.w.length-i}"><td>${x.m}</td><td>${esc(x.n)}</td>${x.c.map(y=>`<td>${esc(y)}</td>`).join('')}</tr>`).join('')}</tbody></table>${t.dop?`<p>${esc(t.dop)}</p>`:''}`;zmiesc(e)}
+// Zmniejsza tabelę, aż zmieszczą się wszystkie drużyny, także z długimi nazwami
+function zmiesc(e){const t=e.querySelector('table'),st=getComputedStyle(e),w=e.clientWidth-parseFloat(st.paddingLeft)*2;let f=62;const zle=()=>t.offsetWidth>w+1||t.scrollWidth>w+1||e.scrollHeight>e.clientHeight+1||[...e.children].reduce((s,x)=>s+x.offsetHeight+34,-34)>e.clientHeight-parseFloat(st.paddingTop)*2;t.style.fontSize=f+'px';while(f>24&&zle())t.style.fontSize=(f-=2)+'px'}
 addEventListener('message',e=>{if(e.data?.tele&&(e.source===parent||e.source===opener))przyjmij(e.data)});
 setInterval(()=>{if(!zd||zd.gra!==teraz)return;const n=plynnie(zd.gra,zd.v,zd.t);if(n){v=n;GRY[teraz].rysuj()}},40);
 document.body.className='tv t-menu';GRY.menu.start(q('#scena'));teraz='menu';

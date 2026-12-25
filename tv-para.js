@@ -17,7 +17,7 @@ function tresc(){const R=RUNDY[v.r];
  if(v.r===3)return g+`<div class="srodek"><h1 class="haslo">${v.h?esc(v.h):'Przygotujcie się'}</h1></div>`;
  return g+`<div class="srodek"><p>${v.msg?.nowe?'Pominięte. Zaraz nowe hasło!':v.msg?.odp?'Hasło':'Tyle słów ma hasło'}</p><h1 class="haslo">${v.msg?.odp?esc(v.msg.odp):v.slow===1?'1 słowo':v.slow+(v.slow<5?' słowa':' słów')}</h1></div>`}
 function rysujPara(){q('#scena').classList.toggle('wiele',(v.T?.length||0)>2);const k=JSON.stringify([v.ekran,v.pokaz,v.r,v.t,v.i,v.koniec,v.msg?.typ==='czas',v.msg?.odp,v.img,v.lit,v.w,v.h,v.T?.map(x=>x.n),v.ekran==='wyniki'||v.ekran==='final'?v.T.map(x=>mmss(x.ms)):0]);
- if(k!==klucz){klucz=k;q('#sc').innerHTML=tresc();dopasuj('#sc h1,#sc .litery span,#sc .slowa div,#sc .wyn b')}
+ if(k!==klucz){klucz=k;q('#sc').innerHTML=tresc();dopasuj('#sc h1,#sc .litery span,#sc .slowa div,#sc .wyn b');const f=q('#sc .final');if(f){const h=f.querySelector('h1');for(let r=180;r>60&&(f.offsetHeight>q('#sc').clientHeight||h.scrollWidth>h.clientWidth+1);r-=8)h.style.fontSize=r+'px'}}
  if(v.odk)document.querySelectorAll('.siatka i').forEach(e=>e.classList.toggle('odk',v.odk.includes(+e.dataset.k)));
  if(!v.T){q('#dol').innerHTML='';return}
  const m=v.msg,gra=v.ekran==='gra'&&v.r!==1&&!v.koniec&&m?.typ!=='czas';

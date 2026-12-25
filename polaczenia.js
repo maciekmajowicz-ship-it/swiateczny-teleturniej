@@ -1,16 +1,18 @@
 // Pokój prowadzącego: uczestnicy z zaproszeń, telefony, telewizor bez kabla.
 // Imiona i numery telefonów zostają na tym komputerze. Numerów nie wysyłamy nigdzie sami.
-const POK={peer:null,kod:'',stan:'',proby:0,lobby:false,pol:new Map(),cast:null};let GR=wczytaj('gracze')||[];
+const POK={peer:null,kod:'',stan:'',proby:0,lobby:false,pol:new Map(),cast:null};let GR=(wczytaj('gracze')||[]).filter(p=>!p.prz);
+// prz = telefon, który jest tylko wspólnym przyciskiem na stole (Familiada na telewizorze); nie potrzebuje imienia
+const wspolny=()=>GRA==='familiada'&&TRYB==='tv';
 const STRONA=location.protocol==='file:'?'https://maciekmajowicz-ship-it.github.io/swiateczny-teleturniej/':location.href.replace(/[^/]*$/,'');
 const zapiszGr=()=>zachowaj('gracze',GR),losowy=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>(x%36).toString(36)).join('');
 const ladnyKod=()=>POK.kod.slice(0,3)+' '+POK.kod.slice(3),link=p=>STRONA+'gracz.html#'+POK.kod+(p?'.'+p.id:'');
 // W trybie „Na telewizorze” telefony nie biorą udziału. Wyjątek: przycisk w Familiadzie.
 const bezTel=()=>TRYB==='tv'&&(GRA==='para'||GRA==='piec');
-const online=p=>[...POK.pol.values()].some(x=>x.g===p.id),polaczeni=()=>bezTel()?[]:GR.filter(online);
+const online=p=>[...POK.pol.values()].some(x=>x.g===p.id),polaczeni=()=>bezTel()?[]:GR.filter(p=>online(p)&&!(p.prz&&TRYB==='tel'));
 // ——— które kolory są w tej grze ———
 const KOLN=['Czerwoni','Niebiescy','Fioletowi','Pomarańczowi'];
 function druzyny(){const s=typeof S==='undefined'?null:S;if(GRA==='para'&&s)return s.T.map(x=>x.n);if(GRA==='familiada')return s?s.n:KOLN.slice(0,2);if(GRA==='piec')return[];return KOLN}
-const dr=p=>{const n=druzyny().length;return p.d==='oba'?(GRA==='familiada'&&TRYB==='tv'?'oba':0):n?p.d%n:-1};
+const dr=p=>{const n=druzyny().length;return wspolny()?'oba':p.d==='oba'?0:n?p.d%n:-1};
 const zDruzyny=t=>polaczeni().filter(p=>dr(p)===t);
 function nowyGracz(n,tel=''){const n4=Math.max(2,druzyny().length||2),ile=[...Array(n4)].map((_,i)=>GR.filter(p=>p.d===i).length);const p={id:losowy(8),n:n.trim().slice(0,14)||'Gracz',tel,d:ile.indexOf(Math.min(...ile))};GR.push(p);zapiszGr();return p}
 // ——— pokój ———
@@ -23,7 +25,7 @@ function pokojStart(nowy){if(POK.peer&&!POK.peer.destroyed)return;let k=wczytaj(
 function odebrane(c,d){if(!d||typeof d!=='object')return;
  if(d.hej&&typeof d.hej==='object'){const h=d.hej;
   if(h.tv){POK.pol.set(c,{tv:true,cz:Date.now()});odswiez();return wyslij()}
-  let p=GR.find(p=>p.id===h.id);if(!p){if(!h.n||GR.length>=24){c.send({odrzut:1});return}p=nowyGracz(String(h.n));if(/^[a-z0-9]{8,20}$/.test(h.id||'')){p.id=h.id;zapiszGr()}}
+  let p=GR.find(p=>p.id===h.id);const im=String(h.n||'').trim();if(TRYB==='tel'&&!im&&(!p||p.prz)){c.send({imie:1});return}if(p?.prz&&im){GR=GR.filter(x=>x!==p);p=null}if(!p&&!im){GR=GR.filter(x=>!x.prz||online(x));p=nowyGracz('Przycisk');p.prz=1;p.d=-1;if(/^[a-z0-9]{8,20}$/.test(h.id||''))p.id=h.id;zapiszGr()}if(!p){if(!h.n||GR.length>=24){c.send({odrzut:1});return}p=nowyGracz(String(h.n));if(/^[a-z0-9]{8,20}$/.test(h.id||'')){p.id=h.id;zapiszGr()}}
   for(const[k,x]of POK.pol)if(x.g===p.id&&k!==c){POK.pol.delete(k);try{k.close()}catch(e){}}
   POK.pol.set(c,{g:p.id,cz:Date.now()});dzwiek('punkty');odswiez();return wyslij()}
  const x=POK.pol.get(c);if(!x)return;x.cz=Date.now();if(d.ping){c.send({pong:1});return}if(!x.g)return;const p=GR.find(p=>p.id===x.g);if(p&&!bezTel()&&typeof odGracza==='function')odGracza(p,d)}
@@ -32,7 +34,7 @@ const bezMs=(k,x)=>k==='ms'?undefined:x;
 const poczekalnia=()=>POK.lobby&&POK.stan==='ok'?{kod:ladnyKod(),adres:(STRONA+'gracz.html').replace('https://',''),link:link(),g:GR.filter(online).map(p=>({n:p.n,d:druzyny().length?dr(p):-1}))}:null;
 function rozeslij(m){m.lobby=poczekalnia();if(POK.cast?.state==='connected'){const t=JSON.stringify({...m,zdal:1}),k=JSON.stringify(m,bezMs),n=performance.now();if(k!==POK.ck||(t!==POK.ct&&n-POK.cn>250)){POK.ck=k;POK.ct=t;POK.cn=n;try{POK.cast.send(t)}catch(e){}}}
  if(!POK.pol.size)return;const n=performance.now();
- for(const[c,x]of POK.pol){if(!c.open)continue;let o={...m,zdal:1};if(x.g){const p=GR.find(p=>p.id===x.g);if(!p)continue;const t=druzyny(),d=dr(p);o.ja={id:p.id,n:p.n,d,dn:d==='oba'?'Obie drużyny':t[d]||''};o.tryb=GRA==='menu'?'':TRYB;o.dt=t;if(bezTel()){o.v={ekran:'czekaj'};o.tylkoTV=1}else if(typeof dlaGracza==='function'&&S)Object.assign(o,dlaGracza(p,o.v))}
+ for(const[c,x]of POK.pol){if(!c.open)continue;let o={...m,zdal:1};if(x.g){const p=GR.find(p=>p.id===x.g);if(!p)continue;if(p.prz&&TRYB==='tel'){try{c.send({imie:1})}catch(e){}continue}const t=druzyny(),d=dr(p);o.ja={id:p.id,n:p.n,d,dn:d==='oba'?'':t[d]||''};o.tryb=GRA==='menu'?'':TRYB;o.dt=t;if(bezTel()){o.v={ekran:'czekaj'};o.tylkoTV=1}else if(typeof dlaGracza==='function'&&S)Object.assign(o,dlaGracza(p,o.v))}
   const k=JSON.stringify(o,bezMs),t=JSON.stringify(o);if(k!==x.k||(t!==x.t&&n-(x.n||0)>250)){x.k=k;x.t=t;x.n=n;try{c.send(JSON.parse(t))}catch(e){}}}}
 addEventListener('pagehide',()=>{try{POK.peer?.destroy()}catch(e){}});
 // ——— Chromecast i telewizory z Google TV ———
@@ -71,7 +73,7 @@ function rysujU(){const o=$('#oknoU'),t=druzyny(),st=o.querySelector('#ulista')?
  o.innerHTML=`<div class="onag"><h2 id="oUt">Uczestnicy</h2><button class="zam" data-zam aria-label="Zamknij">✕</button></div>
  <div class="pokoj">${POK.stan==='ok'?`<div><small>Kod pokoju</small><strong class="kodd">${ladnyKod()}</strong></div><p>Na telefonie: ${esc((STRONA+'gracz.html').replace('https://',''))}</p><button class="b ${POK.lobby?'wybr':''}" id="ulobby">${POK.lobby?'Schowaj kod z telewizora':'Pokaż kod QR na telewizorze'}</button>`:POK.stan==='zajety'?'<p>Ten pokój jest otwarty w innym oknie. Zamknij tamto okno albo utwórz nowy kod.</p><button class="b" id="unowy">Nowy kod</button>':POK.stan==='blad'?'<p>Brak internetu. Sama gra działa dalej, telefony i zaproszenia nie.</p><button class="b" id="uznow">Spróbuj ponownie</button>':'<p>Otwieram pokój…</p>'}</div>
  <form id="udod"><label>Imię<input id="unaz" maxlength="14" required autocomplete="off"></label><label>Numer telefonu (nieobowiązkowo)<input id="utel" type="tel" maxlength="20" autocomplete="off" placeholder="600 100 200"></label><button class="b glowny">Dodaj</button><p id="ublad" role="alert"></p></form>
- <div id="ulista">${GR.length?GR.map(p=>`<div class="ucz ${online(p)?'on':''}"><div class="uim"><b>${esc(p.n)}</b><small>${online(p)?'W grze':p.tel?esc(p.tel):'Czeka na dołączenie'}</small></div>
+ <div id="ulista">${GR.some(p=>!p.prz)?GR.filter(p=>!p.prz).map(p=>`<div class="ucz ${online(p)?'on':''}"><div class="uim"><b>${esc(p.n)}</b><small>${online(p)?'W grze':p.tel?esc(p.tel):'Czeka na dołączenie'}</small></div>
   <div class="udr">${t.map((n,i)=>`<button data-ud="${p.id},${i}" class="d${i}" aria-pressed="${dr(p)===i}">${esc(n)}</button>`).join('')}</div>
   <div class="uzap">${p.tel?`<a class="b" target="_blank" rel="noopener" href="https://wa.me/${p.tel.slice(1)}?text=${encodeURIComponent(tresc_(p))}">WhatsApp</a><a class="b" href="sms:${p.tel}?&body=${encodeURIComponent(tresc_(p))}">SMS</a>`:''}<button class="b" data-uk="${p.id}">Kopiuj link</button><button class="b cichy" data-uu="${p.id}" aria-label="Usuń: ${esc(p.n)}">Usuń</button></div></div>`).join(''):'<p class="pusto">Dodaj pierwszą osobę albo pokaż kod QR na telewizorze. Kto go zeskanuje, pojawi się tutaj sam.</p>'}</div>`;
  const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};on('#ulobby',()=>{POK.lobby=!POK.lobby;odswiez();wyslij()});on('#unowy',()=>{POK.proby=0;pokojStart(true)});on('#uznow',()=>{POK.peer.destroy();POK.peer=null;pokojStart()});
@@ -83,7 +85,7 @@ function rysujU(){const o=$('#oknoU'),t=druzyny(),st=o.querySelector('#ulista')?
 const opisTV=()=>{const b=$('#tvinne');if(b){const x=tvOn()?'Rozłącz telewizor':'Kabel, bez kabla, kod';if(b.textContent!==x)b.textContent=x}};
 document.addEventListener('click',e=>{if(e.target.id==='tvinne')tvOn()?rozlaczTV():otworzOkno('T')});
 function odswiez(){document.body.classList.toggle('tryb-tv',TRYB==='tv'&&GRA!=='menu');const u=$('#nu'),t=$('#nt');if(u){const n=polaczeni().length;u.textContent=n?`Uczestnicy: ${n}`:'Uczestnicy';u.classList.toggle('on',!!n)}if(t)t.classList.toggle('on',!!tvOn());opisTV();
- if($('#oknoU').open)rysujU();if($('#oknoT').open)rysujT();const w=$('#wgrze');if(w)w.innerHTML=GR.length?GR.map(p=>`<span class="zet ${online(p)?'on':''} d${dr(p)}">${esc(p.n)}</span>`).join(''):'<p class="uw">Nikogo jeszcze nie ma. Gra działa też bez telefonów.</p>';if(typeof poUczestnikach==='function')poUczestnikach()}
+ if($('#oknoU').open)rysujU();if($('#oknoT').open)rysujT();const w=$('#wgrze');if(w)w.innerHTML=GR.some(p=>!p.prz)?GR.filter(p=>!p.prz).map(p=>`<span class="zet ${online(p)?'on':''} d${dr(p)}">${esc(p.n)}</span>`).join(''):'<p class="uw">Nikogo jeszcze nie ma. Gra działa też bez telefonów.</p>';if(typeof poUczestnikach==='function')poUczestnikach()}
 document.addEventListener('click',e=>{const k=e.target.closest?.('[data-okno]')?.dataset.okno;if(k)otworzOkno(k)});
 setInterval(()=>{const t=$('#nt');if(t)t.classList.toggle('on',!!tvOn());opisTV()},1500);
 if(wczytaj('pokoj'))setTimeout(()=>pokojStart(),200);
