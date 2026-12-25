@@ -16,10 +16,11 @@ const dr=p=>{const n=druzyny().length;return wspolny()?'oba':p.d==='oba'?0:n?p.d
 const zDruzyny=t=>polaczeni().filter(p=>dr(p)===t);
 function nowyGracz(n,tel=''){const n4=Math.max(2,druzyny().length||2),ile=[...Array(n4)].map((_,i)=>GR.filter(p=>p.d===i).length);const p={id:losowy(8),n:n.trim().slice(0,14)||'Gracz',tel,d:ile.indexOf(Math.min(...ile))};GR.push(p);zapiszGr();return p}
 // ——— pokój ———
-function pokojStart(nowy){if(POK.peer&&!POK.peer.destroyed)return;let k=wczytaj('pokoj');if(nowy||!/^\d{6}$/.test(k))k=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);POK.kod=k;zachowaj('pokoj',k);
+function pokojStart(nowy){if(POK.peer&&!POK.peer.destroyed)return;// Każdy prowadzący ma własny kod. Karta pamięta swój, a zajęty kod gra sama wymienia na wolny.
+ let k=null;try{k=sessionStorage.getItem('pokoj')}catch(e){}k=k||wczytaj('pokoj');POK.swoj=!nowy&&/^\d{6}$/.test(k);if(!POK.swoj)k=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);POK.kod=k;zachowaj('pokoj',k);try{sessionStorage.setItem('pokoj',k)}catch(e){}
  POK.stan='lacze';const p=POK.peer=new Peer(POKOJ_PRE+k);
- p.on('open',()=>{POK.stan='ok';POK.proby=0;odswiez()});
- p.on('error',e=>{if(e.type==='unavailable-id'){p.destroy();if(++POK.proby>10){POK.stan='zajety';odswiez()}else setTimeout(()=>pokojStart(),2000)}else if(['network','server-error','socket-error','socket-closed'].includes(e.type)&&!p.open){POK.stan='blad';odswiez()}});
+ p.on('open',()=>{POK.stan='ok';POK.proby=0;POK.swoj=true;odswiez()});
+ p.on('error',e=>{if(e.type==='unavailable-id'){p.destroy();if(!POK.swoj||++POK.proby>5){POK.proby=0;pokojStart(true)}else setTimeout(()=>pokojStart(),2000)}else if(['network','server-error','socket-error','socket-closed'].includes(e.type)&&!p.open){POK.stan='blad';odswiez()}});
  p.on('disconnected',()=>{const pr=()=>{if(!p.destroyed&&p.disconnected){try{p.reconnect()}catch(e){}setTimeout(pr,4000)}};setTimeout(pr,1500)});
  p.on('connection',c=>{c.on('data',d=>{try{odebrane(c,d)}catch(e){console.warn(e)}});const pa=()=>{if(POK.pol.delete(c))odswiez()};c.on('close',pa);c.on('error',pa)});odswiez()}
 function odebrane(c,d){if(!d||typeof d!=='object')return;
